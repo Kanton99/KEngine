@@ -4,7 +4,7 @@ install:
 build:
 	conan build . -pr ./conan-profiles --profile:build=conan-profiles
 
-run: build
+run: 
 	./build/Debug/main/main
 
 .PHONY: install run build
