@@ -5,9 +5,11 @@
 #include "vkEngine/swapchainBuilder.hpp"
 #include "vkEngine/utils.hpp"
 #include "vk_mem_alloc_enums.hpp"
+#include <chrono>
 #include <glm/ext.hpp>
 #include <iostream>
 #include <map>
+#include <print>
 #include <vkEngine/engine.hpp>
 #include <vulkan/vulkan_enums.hpp>
 #include <vulkan/vulkan_handles.hpp>
@@ -19,7 +21,7 @@ vkEngine::vkEngine(std::shared_ptr<SDL_Window> window) :
 		_commandBufferHandler{},
 		_bufferHandler{},
 		frameIndex{0} {
-	this->framesInFlight.reserve(2);
+	this->framesInFlight.resize(2);
 }
 
 void vkEngine::init() {
@@ -246,7 +248,7 @@ void vkEngine::_createLogicalDevice() {
 					{},																										// vk::PhysicalDeviceFeatures2 (empty for now)
 					{.synchronization2 = true, .dynamicRendering = true}, // Enable dynamic rendering from Vulkan 1.3
 					{.extendedDynamicState = true}												// Enable extended dynamic state from the extension
-			};
+	};
 	std::vector<const char *> requiredDeviceExtension = {
 			vk::KHRSwapchainExtensionName, vk::KHRShaderDrawParametersExtensionName, vk::KHRSynchronization2ExtensionName};
 
