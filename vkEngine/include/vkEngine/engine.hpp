@@ -2,6 +2,7 @@
 #define VK_ENGINE
 #include "cleanupStruct.hpp"
 #include "vkEngine/commandBufferHandler.hpp"
+#include "vkEngine/descriptorsHandler.hpp"
 #include "vkEngine/pipelineBuilder.hpp"
 #include "vkEngine/swapchainBuilder.hpp"
 #include <SDL3/SDL_video.h>
@@ -111,7 +112,8 @@ private:
 	Buffer _vertexBuffer;
 	Buffer _indexBuffer;
 
-	vk::DescriptorPool descriptorPool;
+	DescritorsHandler _descriptorHandler;
+	// vk::DescriptorPool descriptorPool;
 	vk::DescriptorSetLayout descriptorSetLayout;
 };
 } // namespace vkEngine

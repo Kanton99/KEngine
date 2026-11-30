@@ -16,6 +16,7 @@ add_library(
 		"src/pipelineBuilder.cpp"
 		"src/commandBufferHandler.cpp"
 		"src/bufferHandling.cpp"
+		"src/descriptorsHandler.cpp"
 )
 add_library(KEngine::vkEngine ALIAS ${PROJECT_NAME})
 

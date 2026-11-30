@@ -1,32 +1,47 @@
 #include "vkEngine/pipelineBuilder.hpp"
+#include <vector>
 #define VMA_STATIC_VULKAN_FUNCTIONS 0
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 1
 #define VK_NO_PROTOTYPES
 #include "vk_mem_alloc.hpp"
 #include <vkEngine/descriptorsHandler.hpp>
 namespace vkEngine {
-void DescritorsHandler::createDescriptorSets(vk::Device &device, vk::DescriptorSet &set, const int setsNumber,
-																						 const vk::DescriptorSetLayout layout) {
+std::vector<vk::DescriptorSet> DescritorsHandler::createDescriptorSets(vk::Device &device, const int setsNumber,
+																																			 const vk::DescriptorSetLayout layout) {
 
 	std::vector<vk::DescriptorSetLayout> layouts(setsNumber, layout);
 	vk::DescriptorSetAllocateInfo allocInfo{.descriptorPool = this->_descriptorPool,
 																					.descriptorSetCount = static_cast<uint32_t>(layouts.size()),
 																					.pSetLayouts = layouts.data()};
-	auto sets = device.allocateDescriptorSets(allocInfo);
-	for (int i = 0; i < setsNumber; i++) {
-		this->framesInFlight[i].descriptorSet = sets[i];
-		vk::DescriptorBufferInfo bufferInfo{.buffer = this->framesInFlight[i].uniformBuffer.buffer,
-																				.offset = 0,
-																				.range = sizeof(UniformBufferObject)};
-		vk::WriteDescriptorSet descriptorWrite{.dstSet = this->framesInFlight[i].descriptorSet,
-																					 .dstBinding = 0,
-																					 .dstArrayElement = 0,
-																					 .descriptorCount = 1,
-																					 .descriptorType = vk::DescriptorType::eUniformBuffer,
-																					 .pBufferInfo = &bufferInfo};
-		device.updateDescriptorSets(descriptorWrite, {});
-	}
+	return device.allocateDescriptorSets(allocInfo);
+	// for (int i = 0; i < setsNumber; i++) {
+	// 	this->framesInFlight[i].descriptorSet = sets[i];
+	// 	vk::DescriptorBufferInfo bufferInfo{.buffer = this->framesInFlight[i].uniformBuffer.buffer,
+	// 																			.offset = 0,
+	// 																			.range = sizeof(UniformBufferObject)};
+	// 	vk::WriteDescriptorSet descriptorWrite{.dstSet = this->framesInFlight[i].descriptorSet,
+	// 																				 .dstBinding = 0,
+	// 																				 .dstArrayElement = 0,
+	// 																				 .descriptorCount = 1,
+	// 																				 .descriptorType = vk::DescriptorType::eUniformBuffer,
+	// 																				 .pBufferInfo = &bufferInfo};
+	// 	device.updateDescriptorSets(descriptorWrite, {});
+	// }
 }
+
+void DescritorsHandler::writeDescriptorSet(vk::Device device, vk::DescriptorSet &descriptorSet, vk::Buffer &buffer,
+																					 vk::DeviceSize size, vk::DescriptorType type) {
+
+	vk::DescriptorBufferInfo bufferInfo{.buffer = buffer, .offset = 0, .range = size};
+	vk::WriteDescriptorSet descriptorWrite{.dstSet = descriptorSet,
+																				 .dstBinding = 0,
+																				 .dstArrayElement = 0,
+																				 .descriptorCount = 1,
+																				 .descriptorType = vk::DescriptorType::eUniformBuffer,
+																				 .pBufferInfo = &bufferInfo};
+	device.updateDescriptorSets(descriptorWrite, {});
+}
+
 void DescritorsHandler::createDescriptorPool(vk::Device &device, const uint32_t descriptorCount) {
 	vk::DescriptorPoolSize poolSize{.type = vk::DescriptorType::eUniformBuffer, .descriptorCount = descriptorCount};
 	vk::DescriptorPoolCreateInfo poolInfo{.flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
@@ -35,8 +50,7 @@ void DescritorsHandler::createDescriptorPool(vk::Device &device, const uint32_t 
 																				.pPoolSizes = &poolSize};
 	this->_descriptorPool = device.createDescriptorPool(poolInfo);
 }
-BARBuffer DescritorsHandler::createUniformBuffers(const UniformBufferObject &ubo, const int bufferNumber,
-																									BufferHandler &bufferHandler) {
+BARBuffer DescritorsHandler::createUniformBuffers(const UniformBufferObject &ubo, BufferHandler &bufferHandler) {
 	vk::DeviceSize size = sizeof(ubo);
 	auto buffer = bufferHandler.createBARBuffer(
 			size, vk::BufferUsageFlagBits::eUniformBuffer,

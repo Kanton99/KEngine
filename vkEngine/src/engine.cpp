@@ -435,12 +435,8 @@ void vkEngine::_createIndexBuffer() {
 void vkEngine::_createUniformBuffers() {
 	vk::DeviceSize size = sizeof(this->ubo);
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight[i].uniformBuffer = this->_bufferHandler.createBARBuffer(
-				size, vk::BufferUsageFlagBits::eUniformBuffer,
-				vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent,
-				vma::AllocationCreateFlagBits::eHostAccessSequentialWrite |
-						vma::AllocationCreateFlagBits::eHostAccessAllowTransferInstead | vma::AllocationCreateFlagBits::eMapped,
-				vma::MemoryUsage::eAuto);
+		this->framesInFlight[i].uniformBuffer =
+				this->_descriptorHandler.createUniformBuffers(this->ubo, this->_bufferHandler);
 	}
 }
 
@@ -462,31 +458,16 @@ void vkEngine::updateUniformBuffer() {
 }
 
 void vkEngine::_createDescriptorPool() {
-	vk::DescriptorPoolSize poolSize{.type = vk::DescriptorType::eUniformBuffer, .descriptorCount = MAX_FRAMES_IN_FLIGHT};
-	vk::DescriptorPoolCreateInfo poolInfo{.flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
-																				.maxSets = MAX_FRAMES_IN_FLIGHT,
-																				.poolSizeCount = 1,
-																				.pPoolSizes = &poolSize};
-	this->descriptorPool = this->_device.createDescriptorPool(poolInfo);
+	this->_descriptorHandler.createDescriptorPool(this->_device, MAX_FRAMES_IN_FLIGHT);
 }
 void vkEngine::_createDescriptorSets() {
-	std::vector<vk::DescriptorSetLayout> layouts(MAX_FRAMES_IN_FLIGHT, this->descriptorSetLayout);
-	vk::DescriptorSetAllocateInfo allocInfo{.descriptorPool = this->descriptorPool,
-																					.descriptorSetCount = static_cast<uint32_t>(layouts.size()),
-																					.pSetLayouts = layouts.data()};
-	auto sets = this->_device.allocateDescriptorSets(allocInfo);
+	auto sets =
+			this->_descriptorHandler.createDescriptorSets(this->_device, MAX_FRAMES_IN_FLIGHT, this->descriptorSetLayout);
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
 		this->framesInFlight[i].descriptorSet = sets[i];
-		vk::DescriptorBufferInfo bufferInfo{.buffer = this->framesInFlight[i].uniformBuffer.buffer,
-																				.offset = 0,
-																				.range = sizeof(UniformBufferObject)};
-		vk::WriteDescriptorSet descriptorWrite{.dstSet = this->framesInFlight[i].descriptorSet,
-																					 .dstBinding = 0,
-																					 .dstArrayElement = 0,
-																					 .descriptorCount = 1,
-																					 .descriptorType = vk::DescriptorType::eUniformBuffer,
-																					 .pBufferInfo = &bufferInfo};
-		this->_device.updateDescriptorSets(descriptorWrite, {});
+		this->_descriptorHandler.writeDescriptorSet(this->_device, this->framesInFlight[i].descriptorSet,
+																								this->framesInFlight[i].uniformBuffer.buffer,
+																								sizeof(UniformBufferObject), vk::DescriptorType::eUniformBuffer);
 	}
 }
 } // namespace vkEngine
