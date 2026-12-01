@@ -16,11 +16,10 @@
 
 namespace vkEngine {
 vkEngine::vkEngine(std::shared_ptr<SDL_Window> window) :
-		_window(window),
+		_window(std::move(window)),
 		_cleanupQueue(std::make_unique<CleanupQueue>()),
 		_commandBufferHandler{},
-		_bufferHandler{},
-		frameIndex{0} {
+		_bufferHandler{} {
 	this->framesInFlight.resize(2);
 }
 
@@ -44,7 +43,8 @@ void vkEngine::init() {
 }
 void vkEngine::draw() {
 	this->_device.waitIdle();
-	auto fenceResult = this->_device.waitForFences(this->framesInFlight[frameIndex].drawFence, vk::True, UINT32_MAX);
+	const auto fenceResult =
+			this->_device.waitForFences(this->framesInFlight[frameIndex].drawFence, vk::True, UINT32_MAX);
 	if (fenceResult != vk::Result::eSuccess) {
 		throw std::runtime_error("Failed to wait for fence");
 	}
@@ -62,7 +62,7 @@ void vkEngine::draw() {
 	this->_device.resetFences(this->framesInFlight[frameIndex].drawFence);
 	this->_recordCommandBuffer(imageIndex);
 
-	vk::PipelineStageFlags waitDestinationStageMask{vk::PipelineStageFlagBits::eColorAttachmentOutput};
+	const vk::PipelineStageFlags waitDestinationStageMask{vk::PipelineStageFlagBits::eColorAttachmentOutput};
 	const vk::SubmitInfo submitInfo{.waitSemaphoreCount = 1,
 																	.pWaitSemaphores = &this->framesInFlight[frameIndex].presentComplete,
 																	.pWaitDstStageMask = &waitDestinationStageMask,
@@ -110,8 +110,8 @@ void vkEngine::_createInstance() {
 	std::vector extensions(extensionsC, extensionsC + extensionCount);
 #ifndef NDEBUG
 	std::println("Number of extensions: {}", extensionCount);
-	for (int i = 0; i < extensionCount; i++) {
-		auto extension{extensions[i]};
+	for (uint32_t i = 0; i < extensionCount; i++) {
+		auto extension{extensions.at(i)};
 		std::println("[DEBUG] {}", extension);
 	}
 
@@ -135,12 +135,13 @@ void vkEngine::_createInstance() {
 
 void vkEngine::_checkExtensions(std::vector<const char *> extensions) {
 	std::cout << "Check required extensions support\n";
-	auto extensionProperties = vk::enumerateInstanceExtensionProperties();
-	auto unsupportedPropertyIt = std::ranges::find_if(extensions, [&extensionProperties](auto const &requiredExtension) {
-		return std::ranges::none_of(extensionProperties, [requiredExtension](auto const &extensionProperty) {
-			return strcmp(extensionProperty.extensionName, requiredExtension) == 0;
-		});
-	});
+	const auto extensionProperties = vk::enumerateInstanceExtensionProperties();
+	const auto unsupportedPropertyIt =
+			std::ranges::find_if(extensions, [&extensionProperties](auto const &requiredExtension) -> bool {
+				return std::ranges::none_of(extensionProperties, [requiredExtension](auto const &extensionProperty) -> bool {
+					return strcmp(extensionProperty.extensionName, requiredExtension) == 0;
+				});
+			});
 	if (unsupportedPropertyIt != extensions.end()) {
 		throw std::runtime_error("Required extension not supported: " + std::string(*unsupportedPropertyIt));
 	}
@@ -149,8 +150,8 @@ void vkEngine::_checkExtensions(std::vector<const char *> extensions) {
 void vkEngine::_checkLayers(std::vector<char const *> layers) {
 	std::cout << "Check required validation layers support\n";
 	auto instanceLayerProperties{vk::enumerateInstanceLayerProperties()};
-	auto unsupportedLayerIt{std::ranges::find_if(layers, [&instanceLayerProperties](auto const &layer) {
-		return std::ranges::none_of(instanceLayerProperties, [layer](auto const &layerProperty) {
+	const auto unsupportedLayerIt{std::ranges::find_if(layers, [&instanceLayerProperties](auto const &layer) -> bool {
+		return std::ranges::none_of(instanceLayerProperties, [layer](auto const &layerProperty) -> bool {
 			return strcmp(layerProperty.layerName, layer) == 0;
 		});
 	})};
@@ -161,14 +162,14 @@ void vkEngine::_checkLayers(std::vector<char const *> layers) {
 
 void vkEngine::_pickPhysicalDevice() {
 	std::cout << "Selecting physical device to use\n";
-	auto physicalDevices{this->_instance.enumeratePhysicalDevices()};
+	const auto physicalDevices{this->_instance.enumeratePhysicalDevices()};
 	if (physicalDevices.empty())
 		throw std::runtime_error("Failed to find GPUs with vulkan suppoert!");
 
 	std::multimap<int, vk::PhysicalDevice> candidates;
 	for (const auto physicalDevice : physicalDevices) {
-		auto deviceProperties{physicalDevice.getProperties()};
-		auto deviceFeatures{physicalDevice.getFeatures()};
+		const auto deviceProperties{physicalDevice.getProperties()};
+		const auto deviceFeatures{physicalDevice.getFeatures()};
 		uint32_t score = 0;
 
 		if (deviceProperties.deviceType == vk::PhysicalDeviceType::eDiscreteGpu) // Big prefrence on discrete GPUs
@@ -181,7 +182,7 @@ void vkEngine::_pickPhysicalDevice() {
 
 		// Check for graphic queue family
 		auto queueFamilies{physicalDevice.getQueueFamilyProperties()};
-		bool supportsGraphics{std::ranges::any_of(queueFamilies, [](auto const &queueFamily) {
+		const bool supportsGraphics{std::ranges::any_of(queueFamilies, [](auto const &queueFamily) -> bool {
 			return !!(queueFamily.queueFlags & vk::QueueFlagBits::eGraphics);
 		})};
 		if (!supportsGraphics)
@@ -191,9 +192,9 @@ void vkEngine::_pickPhysicalDevice() {
 		std::vector<const char *> requiredDeviceExtensions = {
 				vk::KHRSwapchainExtensionName, vk::KHRShaderDrawParametersExtensionName, vk::KHRSynchronization2ExtensionName};
 		auto deviceExtensions{physicalDevice.enumerateDeviceExtensionProperties()};
-		bool supportsAllRequiredGraphicExtensions{
-				std::ranges::all_of(requiredDeviceExtensions, [&deviceExtensions](auto const &requiredDeviceExtension) {
-					return std::ranges::any_of(deviceExtensions, [requiredDeviceExtension](auto const &deviceExtension) {
+		const bool supportsAllRequiredGraphicExtensions{
+				std::ranges::all_of(requiredDeviceExtensions, [&deviceExtensions](auto const &requiredDeviceExtension) -> bool {
+					return std::ranges::any_of(deviceExtensions, [requiredDeviceExtension](auto const &deviceExtension) -> bool {
 						return strcmp(deviceExtension.extensionName, requiredDeviceExtension) == 0;
 					});
 				})};
@@ -205,7 +206,7 @@ void vkEngine::_pickPhysicalDevice() {
 		auto features{physicalDevice.getFeatures2<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan14Features,
 																							vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT,
 																							vk::PhysicalDeviceSynchronization2Features>()};
-		bool suppotsRequiredFeatures{
+		const bool suppotsRequiredFeatures{
 				features.get<vk::PhysicalDeviceVulkan14Features>().dynamicRenderingLocalRead &&
 				features.get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState &&
 				features.get<vk::PhysicalDeviceSynchronization2Features>().synchronization2};
@@ -227,7 +228,7 @@ void vkEngine::_createLogicalDevice() {
 	// Setting up queue families creations
 	std::vector<vk::QueueFamilyProperties> queueFamilyProperties{this->_physicalDevice.getQueueFamilyProperties()};
 
-	this->_graphicsQueueIndex = ~0;
+	this->_graphicsQueueIndex = ~0; // NOLINT(bugprone-signed-bitwise) needs all 1
 	for (uint32_t qfpIndex = 0; qfpIndex < queueFamilyProperties.size(); qfpIndex++) {
 		if ((queueFamilyProperties[qfpIndex].queueFlags & vk::QueueFlagBits::eGraphics) &&
 				this->_physicalDevice.getSurfaceSupportKHR(qfpIndex, this->_surface)) {
@@ -236,10 +237,10 @@ void vkEngine::_createLogicalDevice() {
 		}
 	}
 
-	float queuePriority{0.5f};
-	vk::DeviceQueueCreateInfo deviceQueueCreateInfo{.queueFamilyIndex = this->_graphicsQueueIndex,
-																									.queueCount = 1,
-																									.pQueuePriorities = &queuePriority};
+	const float queuePriority{0.5f};
+	const vk::DeviceQueueCreateInfo deviceQueueCreateInfo{.queueFamilyIndex = this->_graphicsQueueIndex,
+																												.queueCount = 1,
+																												.pQueuePriorities = &queuePriority};
 
 	// Getting required device features
 	vk::StructureChain<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features,
@@ -253,14 +254,15 @@ void vkEngine::_createLogicalDevice() {
 			vk::KHRSwapchainExtensionName, vk::KHRShaderDrawParametersExtensionName, vk::KHRSynchronization2ExtensionName};
 
 	// Creating logical device
-	vk::DeviceCreateInfo deviceCreateInfo{.pNext = &featureChain.get<vk::PhysicalDeviceFeatures2>(),
-																				.queueCreateInfoCount = 1,
-																				.pQueueCreateInfos = &deviceQueueCreateInfo,
-																				.enabledExtensionCount = static_cast<uint32_t>(requiredDeviceExtension.size()),
-																				.ppEnabledExtensionNames = requiredDeviceExtension.data()};
+	const vk::DeviceCreateInfo deviceCreateInfo{.pNext = &featureChain.get<vk::PhysicalDeviceFeatures2>(),
+																							.queueCreateInfoCount = 1,
+																							.pQueueCreateInfos = &deviceQueueCreateInfo,
+																							.enabledExtensionCount =
+																									static_cast<uint32_t>(requiredDeviceExtension.size()),
+																							.ppEnabledExtensionNames = requiredDeviceExtension.data()};
 
 	this->_device = this->_physicalDevice.createDevice(deviceCreateInfo);
-	this->_cleanupQueue->pushFunction([&]() { this->_device.destroy(); });
+	this->_cleanupQueue->pushFunction([&]() -> void { this->_device.destroy(); });
 
 	std::cout << "Getting graphics queue\n";
 	this->_graphicsQueue = this->_device.getQueue(this->_graphicsQueueIndex, 0);
@@ -293,15 +295,15 @@ void vkEngine::_createImageViews() {
 			.format = this->_swapchain.surfaceFormat.format,
 			.subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1}};
 	imageViewInfo.setComponents({
-			vk::ComponentSwizzle::eIdentity,
-			vk::ComponentSwizzle::eIdentity,
-			vk::ComponentSwizzle::eIdentity,
-			vk::ComponentSwizzle::eIdentity,
+			.r = vk::ComponentSwizzle::eIdentity,
+			.g = vk::ComponentSwizzle::eIdentity,
+			.b = vk::ComponentSwizzle::eIdentity,
+			.a = vk::ComponentSwizzle::eIdentity,
 	});
 
 	for (auto const &image : this->_swapchain.images) {
 		imageViewInfo.image = image;
-		auto imageView = this->_device.createImageView(imageViewInfo);
+		const auto imageView = this->_device.createImageView(imageViewInfo);
 		this->_swapchain.imageViews.push_back(imageView);
 	}
 }
@@ -324,15 +326,15 @@ void vkEngine::_creteCommandBuffer() {
 	this->_commandBufferHandler.createCommandPool(this->_device, this->_graphicsQueueIndex);
 
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight[i].commandBuffer =
+		this->framesInFlight.at(i).commandBuffer =
 				_commandBufferHandler.allocateCommandBuffer(this->_device, vk::CommandBufferLevel::ePrimary);
 	}
 
 	std::println("Created graphics command buffer");
 }
 void vkEngine::_recordCommandBuffer(uint32_t imageIndex) {
-	vk::CommandBufferBeginInfo beginInfo{};
-	auto beginResult = this->framesInFlight[frameIndex].commandBuffer.begin(&beginInfo);
+	const vk::CommandBufferBeginInfo beginInfo{};
+	const auto beginResult = this->framesInFlight[frameIndex].commandBuffer.begin(&beginInfo);
 	if (beginResult != vk::Result::eSuccess)
 		throw std::runtime_error("Failed to begin recording command buffer");
 	transitionImageLayout(this->_swapchain.images[imageIndex], this->framesInFlight[frameIndex].commandBuffer,
@@ -341,26 +343,30 @@ void vkEngine::_recordCommandBuffer(uint32_t imageIndex) {
 												vk::PipelineStageFlagBits2::eColorAttachmentOutput);
 
 	vk::ClearValue clearColor{vk::ClearColorValue(0.f, 0.f, 0.f, 1.f)};
-	vk::RenderingAttachmentInfo attachmentInfo{.imageView{this->_swapchain.imageViews[imageIndex]},
-																						 .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
-																						 .loadOp = vk::AttachmentLoadOp::eClear,
-																						 .storeOp = vk::AttachmentStoreOp::eStore,
-																						 .clearValue{clearColor}};
+	const vk::RenderingAttachmentInfo attachmentInfo{.imageView{this->_swapchain.imageViews[imageIndex]},
+																									 .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
+																									 .loadOp = vk::AttachmentLoadOp::eClear,
+																									 .storeOp = vk::AttachmentStoreOp::eStore,
+																									 .clearValue{clearColor}};
 
-	vk::RenderingInfo renderingIndo{.renderArea{.offset{0, 0}, .extent{this->_swapchain.extent}},
-																	.layerCount = 1,
-																	.colorAttachmentCount = 1,
-																	.pColorAttachments = &attachmentInfo};
+	const vk::RenderingInfo renderingIndo{.renderArea{.offset{.x = 0, .y = 0}, .extent{this->_swapchain.extent}},
+																				.layerCount = 1,
+																				.colorAttachmentCount = 1,
+																				.pColorAttachments = &attachmentInfo};
 	this->framesInFlight[frameIndex].commandBuffer.beginRendering(renderingIndo);
 
 	this->framesInFlight[frameIndex].commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics,
 																															this->_graphicsPipeline);
 
 	this->framesInFlight[frameIndex].commandBuffer.setViewport(
-			0, vk::Viewport{0.f, static_cast<float>(this->_swapchain.extent.height),
-											static_cast<float>(this->_swapchain.extent.width),
-											-static_cast<float>(this->_swapchain.extent.height), 0.f, 1.f});
-	this->framesInFlight[frameIndex].commandBuffer.setScissor(0, vk::Rect2D{vk::Offset2D{0, 0}, this->_swapchain.extent});
+			0, vk::Viewport{.x = 0.f,
+											.y = static_cast<float>(this->_swapchain.extent.height),
+											.width = static_cast<float>(this->_swapchain.extent.width),
+											.height = static_cast<float>(this->_swapchain.extent.height),
+											.minDepth = 0.f,
+											.maxDepth = 1.f});
+	this->framesInFlight[frameIndex].commandBuffer.setScissor(
+			0, vk::Rect2D{.offset = vk::Offset2D{.x = 0, .y = 0}, .extent = this->_swapchain.extent});
 	this->framesInFlight[frameIndex].commandBuffer.bindVertexBuffers(0, {this->_vertexBuffer.buffer}, {0});
 	this->framesInFlight[frameIndex].commandBuffer.bindIndexBuffer(this->_indexBuffer.buffer, 0, vk::IndexType::eUint16);
 
@@ -381,13 +387,13 @@ void vkEngine::_recordCommandBuffer(uint32_t imageIndex) {
 
 void vkEngine::_createSyncObjects() {
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight[i].presentComplete = this->_device.createSemaphore({});
-		this->framesInFlight[i].renderFinishedSemaphore = this->_device.createSemaphore({});
-		this->framesInFlight[i].drawFence = this->_device.createFence({.flags = vk::FenceCreateFlagBits::eSignaled});
+		this->framesInFlight.at(i).presentComplete = this->_device.createSemaphore({});
+		this->framesInFlight.at(i).renderFinishedSemaphore = this->_device.createSemaphore({});
+		this->framesInFlight.at(i).drawFence = this->_device.createFence({.flags = vk::FenceCreateFlagBits::eSignaled});
 	}
-	this->_cleanupQueue->pushFunction([&]() {
+	this->_cleanupQueue->pushFunction([&]() -> void {
 		for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-			this->framesInFlight[i].cleanup(this->_device);
+			this->framesInFlight.at(i).cleanup(this->_device);
 		}
 	});
 }
@@ -404,47 +410,47 @@ void vkEngine::_cleanupSwapchain() {
 	this->_device.destroySwapchainKHR(this->_swapchain.swapchain);
 	this->_swapchain.imageViews.clear();
 }
-void vkEngine::invalidateSwapchain(int width, int height) { this->_recreateSwapchain(); }
+void vkEngine::invalidateSwapchain() { this->_recreateSwapchain(); }
 
 void vkEngine::_createVertexBuffer() {
-	vk::DeviceSize bufferSize{sizeof(vertices[0]) * vertices.size()};
+	const vk::DeviceSize bufferSize{sizeof(vertices[0]) * vertices.size()};
 	this->_vertexBuffer = this->_bufferHandler.createBuffer(
 			bufferSize, vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
 			vk::MemoryPropertyFlagBits::eDeviceLocal, vma::AllocationCreateFlags{},
 			vma::MemoryUsage::eAuto); // TODO capire perché non assume i valori di default
-	auto oneTimeBuffer =
+	const auto oneTimeBuffer =
 			this->_commandBufferHandler.allocateCommandBuffer(this->_device, vk::CommandBufferLevel::ePrimary);
 	this->_bufferHandler.uploadBufferDataStaged(oneTimeBuffer, this->_graphicsQueue, this->_vertexBuffer, bufferSize,
 																							vertices.data());
-	this->_cleanupQueue->pushFunction([&]() { this->_bufferHandler.deleteBuffer(_vertexBuffer); });
+	this->_cleanupQueue->pushFunction([&]() -> void { this->_bufferHandler.deleteBuffer(_vertexBuffer); });
 };
 void vkEngine::_createIndexBuffer() {
-	vk::DeviceSize bufferSize{sizeof(this->indeces[0]) * this->indeces.size()};
+	const vk::DeviceSize bufferSize{sizeof(this->indeces[0]) * this->indeces.size()};
 
 	this->_indexBuffer = this->_bufferHandler.createBuffer(
 			bufferSize, vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
 			vk::MemoryPropertyFlagBits::eDeviceLocal, vma::AllocationCreateFlags{}, vma::MemoryUsage::eAuto);
-	auto oneTimeBuffer =
+	const auto oneTimeBuffer =
 			this->_commandBufferHandler.allocateCommandBuffer(this->_device, vk::CommandBufferLevel::ePrimary);
 	this->_bufferHandler.uploadBufferDataStaged(oneTimeBuffer, this->_graphicsQueue, this->_indexBuffer, bufferSize,
 																							indeces.data());
 
-	this->_cleanupQueue->pushFunction([&]() { this->_bufferHandler.deleteBuffer(_indexBuffer); });
+	this->_cleanupQueue->pushFunction([&]() -> void { this->_bufferHandler.deleteBuffer(_indexBuffer); });
 };
 
 void vkEngine::_createUniformBuffers() {
-	vk::DeviceSize size = sizeof(this->ubo);
+	const vk::DeviceSize size = sizeof(this->ubo);
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight[i].uniformBuffer =
+		this->framesInFlight.at(i).uniformBuffer =
 				this->_descriptorHandler.createUniformBuffers(this->ubo, this->_bufferHandler);
 	}
 }
 
 void vkEngine::updateUniformBuffer() {
-	static auto startTime = std::chrono::high_resolution_clock::now();
+	const static auto startTime = std::chrono::high_resolution_clock::now();
 
-	auto currTime = std::chrono::high_resolution_clock::now();
-	float time = std::chrono::duration<float, std::chrono::seconds::period>(currTime - startTime).count();
+	const auto currTime = std::chrono::high_resolution_clock::now();
+	const float time = std::chrono::duration<float, std::chrono::seconds::period>(currTime - startTime).count();
 
 	this->ubo.model = glm::rotate(glm::mat4(1.f), time * glm::radians(90.f), glm::vec3(0.f, 1.f, 0.f));
 	// this->ubo.model = glm::mat4(1.f);
@@ -464,9 +470,9 @@ void vkEngine::_createDescriptorSets() {
 	auto sets =
 			this->_descriptorHandler.createDescriptorSets(this->_device, MAX_FRAMES_IN_FLIGHT, this->descriptorSetLayout);
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight[i].descriptorSet = sets[i];
-		this->_descriptorHandler.writeDescriptorSet(this->_device, this->framesInFlight[i].descriptorSet,
-																								this->framesInFlight[i].uniformBuffer.buffer,
+		this->framesInFlight.at(i).descriptorSet = sets.at(i);
+		this->_descriptorHandler.writeDescriptorSet(this->_device, this->framesInFlight.at(i).descriptorSet,
+																								this->framesInFlight.at(i).uniformBuffer.buffer,
 																								sizeof(UniformBufferObject), vk::DescriptorType::eUniformBuffer);
 	}
 }

@@ -3,6 +3,7 @@
 
 #include <deque>
 #include <functional>
+#include <ranges>
 namespace vkEngine {
 struct CleanupQueue {
 	std::deque<std::function<void()>> cleanupStack;
@@ -10,8 +11,8 @@ struct CleanupQueue {
 	void pushFunction(std::function<void()> &&function) { cleanupStack.push_back(function); }
 
 	void flush() {
-		for (auto it = cleanupStack.rbegin(); it != cleanupStack.rend(); it++) {
-			(*it)();
+		for (const auto &it : std::views::reverse(cleanupStack)) {
+			it();
 		}
 
 		cleanupStack.clear();

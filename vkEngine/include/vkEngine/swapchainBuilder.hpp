@@ -14,15 +14,15 @@ struct SwapchainData {
 	std::vector<vk::ImageView> imageViews;
 };
 class SwapchainBuilder {
-  private:
+private:
 	vk::SurfaceCapabilitiesKHR _surfaceCapabilities;
 	vk::SurfaceFormatKHR _format;
 	vk::PresentModeKHR _presentMode;
 	unsigned int _minImageCount;
 	vk::Extent2D _extent;
 
-  public:
-	SwapchainBuilder(vk::SurfaceCapabilitiesKHR &capabilities);
+public:
+	explicit SwapchainBuilder(vk::SurfaceCapabilitiesKHR &capabilities);
 	SwapchainBuilder &chooseSwapExtent(SDL_Window &window);
 	SwapchainBuilder &chooseSwapMinImageCount();
 	SwapchainBuilder &chooseSwapSurfaceFormat(const std::vector<vk::SurfaceFormatKHR> &availableFormats);

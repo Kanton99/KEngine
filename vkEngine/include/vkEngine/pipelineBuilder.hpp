@@ -12,7 +12,7 @@ struct UniformBufferObject {
 };
 class PipelineBuilder {
 public:
-	PipelineBuilder(vk::Device device) :
+	explicit PipelineBuilder(vk::Device device) :
 			_device(device) {}
 	PipelineBuilder(const PipelineBuilder &) = default;
 	PipelineBuilder(PipelineBuilder &&) = default;

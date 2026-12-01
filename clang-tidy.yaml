@@ -1,5 +1,5 @@
 ---
-Checks: "clang-diagnostic-*, modernize-*"
+Checks: "-*, clang-diagnostic-*, clang-analyzer-*, modernize-*, misc-*,bugprone-*, concurrency-*, cppcoreguidelines-*,-misc-include-cleaner, -modernize-use-trailing-return-type"
 WarningsAsErrors: "true"
 HeaderFileExtensions:
   - ""
@@ -13,11 +13,13 @@ ImplementationFileExtensions:
   - cpp
   - cxx
 HeaderFilterRegex: ".*"
-ExcludeHeaderFilterRegex: ""
+ExcludeHeaderFilterRegex: "./build/*"
 FormatStyle: none
 User: antonv
-CheckOptions: {}
+CheckOptions:
+  {
+    misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic: true,
+  }
 SystemHeaders: false
 UseColor: true
 ...
-

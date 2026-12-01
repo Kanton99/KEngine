@@ -27,12 +27,12 @@ constexpr bool enableValidationLayers = true;
 constexpr int MAX_FRAMES_IN_FLIGHT = 2;
 class vkEngine {
 public:
-	std::vector<Vertex> vertices;
-	std::vector<uint16_t> indeces;
-	UniformBufferObject ubo;
+	std::vector<Vertex> vertices;	 // NOLINT(misc-non-private-member-variables-in-classes) Because temporary
+	std::vector<uint16_t> indeces; // NOLINT(misc-non-private-member-variables-in-classes) Because temporary
+	UniformBufferObject ubo;			 // NOLINT(misc-non-private-member-variables-in-classes) Because temporary
 
 public:
-	vkEngine(std::shared_ptr<SDL_Window> window);
+	explicit vkEngine(std::shared_ptr<SDL_Window> window);
 	vkEngine(vkEngine &&) = delete;
 	vkEngine(const vkEngine &) = delete;
 	vkEngine &operator=(vkEngine &&) = delete;
@@ -45,7 +45,7 @@ public:
 
 	void cleanup();
 
-	void invalidateSwapchain(int width, int height);
+	void invalidateSwapchain();
 	void updateUniformBuffer();
 
 private:
@@ -100,7 +100,7 @@ private:
 	vk::Semaphore renderFinishedSemaphore = nullptr;
 	vk::Fence drawFence = nullptr;
 
-	uint32_t frameIndex;
+	uint32_t frameIndex{0};
 	std::vector<FrameInFlight> framesInFlight;
 
 	std::unique_ptr<CleanupQueue> _cleanupQueue;
