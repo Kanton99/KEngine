@@ -1,5 +1,6 @@
 #ifndef VK_ENGINE
 #define VK_ENGINE
+// NOLINTBEGIN(cppcoreguidelines-macro-usage)
 #include "cleanupStruct.hpp"
 #include "vkEngine/commandBufferHandler.hpp"
 #include "vkEngine/descriptorsHandler.hpp"
@@ -16,6 +17,7 @@ VULKAN_HPP_DEFAULT_DISPATCH_LOADER_DYNAMIC_STORAGE
 #include "vkEngine/bufferHandling.hpp"
 #include <vkEngine/framesInFlight.hpp>
 #include <vkEngine/structs/vertex.hpp>
+// NOLINTEND(cppcoreguidelines-macro-usage)
 
 namespace vkEngine {
 #ifdef NDEBUG
@@ -27,9 +29,9 @@ constexpr bool enableValidationLayers = true;
 constexpr int MAX_FRAMES_IN_FLIGHT = 2;
 class vkEngine {
 public:
-	std::vector<Vertex> vertices;	 // NOLINT(misc-non-private-member-variables-in-classes) Because temporary
-	std::vector<uint16_t> indeces; // NOLINT(misc-non-private-member-variables-in-classes) Because temporary
-	UniformBufferObject ubo;			 // NOLINT(misc-non-private-member-variables-in-classes) Because temporary
+	std::vector<Vertex> vertices;	 // NOLINT Because temporary
+	std::vector<uint16_t> indeces; // NOLINT Because temporary
+	UniformBufferObject ubo;			 // NOLINT Because temporary
 
 public:
 	explicit vkEngine(std::shared_ptr<SDL_Window> window);

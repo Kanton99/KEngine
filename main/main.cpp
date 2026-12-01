@@ -14,6 +14,9 @@
 #include <iostream>
 #include <vkEngine/engine.hpp>
 
+constexpr int WINDOW_WIDTH{1600};
+constexpr int WINDOW_HEIGHT{900};
+
 int main() {
 	try {
 		// setenv("SDL_VIDEODRIVER", "x11", 1);
@@ -22,12 +25,13 @@ int main() {
 			std::cerr << "Failed to init video, Error: " << SDL_GetError() << std::endl;
 			return -1;
 		}
-		if (!SDL_Vulkan_LoadLibrary(NULL)) {
+		if (!SDL_Vulkan_LoadLibrary(nullptr)) {
 			std::cerr << "Failed to load vulkan library, Error: " << SDL_GetError() << std::endl;
 			return -1;
 		}
 		std::cout << "Creating window" << std::endl;
-		SDL_Window *win_raw = SDL_CreateWindow("test windows", 1600, 900, SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE);
+		SDL_Window *win_raw =
+				SDL_CreateWindow("test windows", WINDOW_WIDTH, WINDOW_HEIGHT, SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE);
 		if (!win_raw) {
 			std::cerr << "Failed to create window, Error: " << SDL_GetError() << std::endl;
 			return -1;
@@ -39,10 +43,10 @@ int main() {
 
 		std::cout << "Creating engine\n";
 		std::unique_ptr<vkEngine::vkEngine> engine = std::make_unique<vkEngine::vkEngine>(window);
-		engine->vertices = {{{-0.5f, -0.5f}, {1.0f, 0.0f, 0.0f}},
-												{{0.5f, -0.5f}, {0.0f, 1.0f, 0.0f}},
-												{{0.5f, 0.5f}, {0.0f, 0.0f, 1.0f}},
-												{{-0.5f, 0.5f}, {1.0f, 1.0f, 1.0f}}};
+		engine->vertices = {{.pos = {-0.5f, -0.5f}, .color = {1.0f, 0.0f, 0.0f}},
+												{.pos = {0.5f, -0.5f}, .color = {0.0f, 1.0f, 0.0f}},
+												{.pos = {0.5f, 0.5f}, .color = {0.0f, 0.0f, 1.0f}},
+												{.pos = {-0.5f, 0.5f}, .color = {1.0f, 1.0f, 1.0f}}};
 		engine->indeces = {0, 1, 2, 2, 3, 0};
 		engine->init();
 		SDL_Event event;
@@ -53,13 +57,13 @@ int main() {
 				if (event.type == SDL_EVENT_QUIT)
 					running = false;
 				else if (event.type == SDL_EVENT_WINDOW_RESIZED) {
-					int w, h;
+					int w{0}, h{0};
 					SDL_GetWindowSize(win_raw, &w, &h);
 					while (w == 0 || h == 0) {
 						SDL_GetWindowSize(win_raw, &w, &h);
 						SDL_PollEvent(&event);
 					}
-					engine->invalidateSwapchain(w, h);
+					engine->invalidateSwapchain();
 				}
 			}
 			engine->updateUniformBuffer();

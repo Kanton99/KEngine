@@ -2,8 +2,8 @@
 #define VKENGINE_BUFFER_HANDLING
 #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan.hpp>
-#define VMA_STATIC_VULKAN_FUNCTIONS 0
-#define VMA_DYNAMIC_VULKAN_FUNCTIONS 1
+#define VMA_STATIC_VULKAN_FUNCTIONS 0	 // NOLINT(cppcoreguidelines-macro-usage)
+#define VMA_DYNAMIC_VULKAN_FUNCTIONS 1 // NOLINT(cppcoreguidelines-macro-usage)
 #define VK_NO_PROTOTYPES
 #include <vk_mem_alloc.hpp>
 namespace vkEngine {
@@ -12,7 +12,7 @@ struct Buffer {
 	vma::Allocation allocation;
 };
 struct BARBuffer : Buffer {
-	void *mappedMemory;
+	void *mappedMemory{};
 };
 
 class BufferHandler {
