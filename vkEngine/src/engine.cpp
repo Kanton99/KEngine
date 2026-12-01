@@ -418,7 +418,7 @@ void vkEngine::_cleanupSwapchain() {
 void vkEngine::invalidateSwapchain() { this->_recreateSwapchain(); }
 
 void vkEngine::_createVertexBuffer() {
-	const vk::DeviceSize bufferSize{sizeof(vertices[0]) * vertices.size()};
+	const vk::DeviceSize bufferSize{sizeof(vertices.at(0)) * vertices.size()};
 	this->_vertexBuffer = this->_bufferHandler.createBuffer(
 			bufferSize, vk::BufferUsageFlagBits::eVertexBuffer | vk::BufferUsageFlagBits::eTransferDst,
 			vk::MemoryPropertyFlagBits::eDeviceLocal, vma::AllocationCreateFlags{},
@@ -430,7 +430,7 @@ void vkEngine::_createVertexBuffer() {
 	this->_cleanupQueue->pushFunction([&]() -> void { this->_bufferHandler.deleteBuffer(_vertexBuffer); });
 };
 void vkEngine::_createIndexBuffer() {
-	const vk::DeviceSize bufferSize{sizeof(this->indeces[0]) * this->indeces.size()};
+	const vk::DeviceSize bufferSize{sizeof(this->indeces.at(0)) * this->indeces.size()};
 
 	this->_indexBuffer = this->_bufferHandler.createBuffer(
 			bufferSize, vk::BufferUsageFlagBits::eIndexBuffer | vk::BufferUsageFlagBits::eTransferDst,
