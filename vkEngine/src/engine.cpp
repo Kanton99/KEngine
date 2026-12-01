@@ -86,7 +86,7 @@ void vkEngine::draw() {
 	result = this->_graphicsQueue.presentKHR(presentInfo);
 	if ((result == vk::Result::eSuboptimalKHR) || (result == vk::Result::eErrorOutOfDateKHR))
 		this->_recreateSwapchain();
-	if (result != vk::Result::eSuccess)
+	else if (result != vk::Result::eSuccess)
 		throw std::runtime_error("Failed to present image");
 	frameIndex = (frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
 }
@@ -316,7 +316,7 @@ void vkEngine::_createGraphicsPipeline() {
 	std::println("Creating graphics pipeline");
 	PipelineBuilder builder{this->_device};
 	auto shaderPath = std::filesystem::path("./resources/shaders/slang.spv");
-	builder.loadShaderCode(std::filesystem::absolute(shaderPath).string())
+	builder.loadShaderCode(std::filesystem::canonical(shaderPath).string())
 			.createShaderModule()
 			.createPipelineStage(vk::ShaderStageFlagBits::eVertex, "vertMain")
 			.createPipelineStage(vk::ShaderStageFlagBits::eFragment, "fragMain")
