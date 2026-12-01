@@ -111,7 +111,7 @@ void vkEngine::_createInstance() {
 #ifndef NDEBUG
 	std::println("Number of extensions: {}", extensionCount);
 	for (uint32_t i = 0; i < extensionCount; i++) {
-		auto extension{extensions.at(i)};
+		auto extension{extensions[i]};
 		std::println("[DEBUG] {}", extension);
 	}
 
@@ -326,7 +326,7 @@ void vkEngine::_creteCommandBuffer() {
 	this->_commandBufferHandler.createCommandPool(this->_device, this->_graphicsQueueIndex);
 
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight.at(i).commandBuffer =
+		this->framesInFlight[i].commandBuffer =
 				_commandBufferHandler.allocateCommandBuffer(this->_device, vk::CommandBufferLevel::ePrimary);
 	}
 
@@ -387,13 +387,13 @@ void vkEngine::_recordCommandBuffer(uint32_t imageIndex) {
 
 void vkEngine::_createSyncObjects() {
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight.at(i).presentComplete = this->_device.createSemaphore({});
-		this->framesInFlight.at(i).renderFinishedSemaphore = this->_device.createSemaphore({});
-		this->framesInFlight.at(i).drawFence = this->_device.createFence({.flags = vk::FenceCreateFlagBits::eSignaled});
+		this->framesInFlight[i].presentComplete = this->_device.createSemaphore({});
+		this->framesInFlight[i].renderFinishedSemaphore = this->_device.createSemaphore({});
+		this->framesInFlight[i].drawFence = this->_device.createFence({.flags = vk::FenceCreateFlagBits::eSignaled});
 	}
 	this->_cleanupQueue->pushFunction([&]() -> void {
 		for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-			this->framesInFlight.at(i).cleanup(this->_device);
+			this->framesInFlight[i].cleanup(this->_device);
 		}
 	});
 }
@@ -441,7 +441,7 @@ void vkEngine::_createIndexBuffer() {
 void vkEngine::_createUniformBuffers() {
 	const vk::DeviceSize size = sizeof(this->ubo);
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight.at(i).uniformBuffer =
+		this->framesInFlight[i].uniformBuffer =
 				this->_descriptorHandler.createUniformBuffers(this->ubo, this->_bufferHandler);
 	}
 }
@@ -470,8 +470,8 @@ void vkEngine::_createDescriptorSets() {
 	auto sets =
 			this->_descriptorHandler.createDescriptorSets(this->_device, MAX_FRAMES_IN_FLIGHT, this->descriptorSetLayout);
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight.at(i).descriptorSet = sets.at(i);
-		this->_descriptorHandler.writeDescriptorSet(this->_device, this->framesInFlight.at(i).descriptorSet,
+		this->framesInFlight[i].descriptorSet = sets[i];
+		this->_descriptorHandler.writeDescriptorSet(this->_device, this->framesInFlight[i].descriptorSet,
 																								this->framesInFlight.at(i).uniformBuffer.buffer,
 																								sizeof(UniformBufferObject), vk::DescriptorType::eUniformBuffer);
 	}
