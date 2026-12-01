@@ -43,7 +43,7 @@ int main() {
 
 		std::cout << "Creating engine\n";
 		std::unique_ptr<vkEngine::vkEngine> engine = std::make_unique<vkEngine::vkEngine>(window);
-		// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers)
+		// NOLINTBEGIN(cppcoreguidelines-avoid-magic-numbers) Test code
 		engine->vertices = {{.pos = {-0.5f, -0.5f}, .color = {1.0f, 0.0f, 0.0f}},
 												{.pos = {0.5f, -0.5f}, .color = {0.0f, 1.0f, 0.0f}},
 												{.pos = {0.5f, 0.5f}, .color = {0.0f, 0.0f, 1.0f}},

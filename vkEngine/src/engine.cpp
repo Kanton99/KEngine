@@ -6,6 +6,7 @@
 #include "vkEngine/utils.hpp"
 #include "vk_mem_alloc_enums.hpp"
 #include <chrono>
+#include <filesystem>
 #include <glm/ext.hpp>
 #include <iostream>
 #include <map>
@@ -314,7 +315,8 @@ void vkEngine::_createImageViews() {
 void vkEngine::_createGraphicsPipeline() {
 	std::println("Creating graphics pipeline");
 	PipelineBuilder builder{this->_device};
-	builder.loadShaderCode("./resources/shaders/slang.spv")
+	auto shaderPath = std::filesystem::path("./resources/shaders/slang.spv");
+	builder.loadShaderCode(std::filesystem::absolute(shaderPath).string())
 			.createShaderModule()
 			.createPipelineStage(vk::ShaderStageFlagBits::eVertex, "vertMain")
 			.createPipelineStage(vk::ShaderStageFlagBits::eFragment, "fragMain")
