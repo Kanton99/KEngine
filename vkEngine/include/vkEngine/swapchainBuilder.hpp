@@ -2,7 +2,6 @@
 #define SWAPCHAIN_BUILDER_HPP
 #include "SDL3/SDL_video.h"
 #include <vector>
-#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan.hpp>
 
 namespace vkEngine {

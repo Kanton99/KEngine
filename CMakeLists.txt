@@ -14,24 +14,48 @@ FetchContent_Declare(
 		GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
 		GIT_TAG release-3.4.2
 )
-FetchContent_MakeAvailable(SDL3)
+#FetchContent_Declare(
+#		fastgltf
+#		GIT_REPOSITORY https://github.com/spnda/fastgltf.git
+#		GIT_TAG v1.0.2
+#)
+FetchContent_Declare(
+		glm
+		GIT_REPOSITORY	https://github.com/g-truc/glm.git
+		GIT_TAG 	0af55ccecd98d4e5a8d1fad7de25ba429d60e863 #refs/tags/1.0.1
+)
+FetchContent_Declare(
+		volk
+		GIT_REPOSITORY https://github.com/zeux/volk.git
+		GIT_TAG 1.4.350
+)
+FetchContent_Declare(
+		VulkanMemoryAllocator
+		GIT_REPOSITORY https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
+		GIT_TAG v3.3.0
+)
 
 if (${CMAKE_HOST_SYSTEM_NAME} MATCHES "Windows")
-FetchContent_Declare(
-		vmahpp
-		GIT_REPOSITORY https://github.com/YaaZ/VulkanMemoryAllocator-Hpp.git
-		GIT_TAG v3.3.0+3
-)
+		FetchContent_Declare(
+				vmahpp
+				GIT_REPOSITORY https://github.com/YaaZ/VulkanMemoryAllocator-Hpp.git
+				GIT_TAG v3.3.0+3
+		)
 else()
-FetchContent_Declare(
-		vmahpp 
-		URL https://github.com/YaaZ/VulkanMemoryAllocator-Hpp/releases/download/v3.3.0%2B3/VulkanMemoryAllocator-Hpp-3.3.0.tar.gz
-		URL_HASH SHA256=8c2a0573babe1f86f3241d12b4c9df40bb944649b7f4239c1c611797f8af6cd5
-)
-
+		FetchContent_Declare(
+				vmahpp 
+				URL https://github.com/YaaZ/VulkanMemoryAllocator-Hpp/releases/download/v3.3.0%2B3/VulkanMemoryAllocator-Hpp-3.3.0.tar.gz
+				URL_HASH SHA256=8c2a0573babe1f86f3241d12b4c9df40bb944649b7f4239c1c611797f8af6cd5
+		)
 endif()
+
 # Copy from the asset list on the release page)
+FetchContent_MakeAvailable(SDL3)
 FetchContent_MakeAvailable(vmahpp)
+FetchContent_MakeAvailable(glm)
+#FetchContent_MakeAvailable(fastgltf)
+FetchContent_MakeAvailable(volk)
+#FetchContent_MakeAvailable(VulkanMemoryAllocator)
 
 project("KEngine")
 # add_executable(${PROJECT_NAME} "main.cpp")

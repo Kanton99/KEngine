@@ -3,7 +3,6 @@
 #include <glm/ext/matrix_float4x4.hpp>
 #include <string>
 #include <vector>
-#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan.hpp>
 
 namespace vkEngine {

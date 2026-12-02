@@ -469,7 +469,7 @@ void vkEngine::updateUniformBuffer() {
 																		0.1f, 10.f);
 	// NOLINTEND
 
-	mempcpy(this->framesInFlight.at(frameIndex).uniformBuffer.mappedMemory, &ubo, sizeof(ubo));
+	memcpy(this->framesInFlight.at(frameIndex).uniformBuffer.mappedMemory, &ubo, sizeof(ubo));
 }
 
 void vkEngine::_createDescriptorPool() {

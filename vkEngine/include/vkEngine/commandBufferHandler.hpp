@@ -2,7 +2,6 @@
 #define COMMAND_BUFFER_HANDLER_HPP
 
 #include <cstdint>
-#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS // NOLINT
 #include <vulkan/vulkan.hpp>
 namespace vkEngine {
 class CommandBufferHandler {
