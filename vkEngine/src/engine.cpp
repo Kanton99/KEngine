@@ -12,8 +12,6 @@
 #include <map>
 #include <print>
 #include <vkEngine/engine.hpp>
-#include <vulkan/vulkan_enums.hpp>
-#include <vulkan/vulkan_handles.hpp>
 
 namespace vkEngine {
 vkEngine::vkEngine(std::shared_ptr<SDL_Window> window) :
@@ -47,8 +45,7 @@ void vkEngine::init() {
 }
 void vkEngine::draw() {
 	this->_device.waitIdle();
-	const auto fenceResult =
-			this->_device.waitForFences(this->framesInFlight.at(frameIndex).drawFence, vk::True, UINT32_MAX);
+	auto fenceResult = this->_device.waitForFences(this->framesInFlight.at(frameIndex).drawFence, vk::True, UINT32_MAX);
 	if (fenceResult != vk::Result::eSuccess) {
 		throw std::runtime_error("Failed to wait for fence");
 	}
@@ -346,8 +343,7 @@ void vkEngine::_recordCommandBuffer(uint32_t imageIndex) {
 												vk::ImageLayout::eUndefined, vk::ImageLayout::eColorAttachmentOptimal, {},
 												vk::AccessFlagBits2::eColorAttachmentWrite, vk::PipelineStageFlagBits2::eColorAttachmentOutput,
 												vk::PipelineStageFlagBits2::eColorAttachmentOutput);
-
-	vk::ClearValue clearColor{vk::ClearColorValue(0.f, 0.f, 0.f, 1.f)};
+	vk::ClearValue clearColor{.color = {std::array<float, 4>{0.f, 0.f, 0.f, 1.f}}};
 	const vk::RenderingAttachmentInfo attachmentInfo{.imageView{this->_swapchain.imageViews.at(imageIndex)},
 																									 .imageLayout = vk::ImageLayout::eColorAttachmentOptimal,
 																									 .loadOp = vk::AttachmentLoadOp::eClear,

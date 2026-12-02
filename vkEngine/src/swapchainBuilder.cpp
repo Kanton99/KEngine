@@ -1,13 +1,10 @@
 #include <algorithm>
 #include <vkEngine/swapchainBuilder.hpp>
-#include <vulkan/vulkan_enums.hpp>
-#include <vulkan/vulkan_handles.hpp>
-#include <vulkan/vulkan_structs.hpp>
 
 namespace vkEngine {
 
 SwapchainBuilder::SwapchainBuilder(vk::SurfaceCapabilitiesKHR &capabilities) :
-	_surfaceCapabilities(capabilities) {}
+		_surfaceCapabilities(capabilities) {}
 
 SwapchainBuilder &SwapchainBuilder::chooseSwapExtent(SDL_Window &window) {
 	if (_surfaceCapabilities.currentExtent.width != std::numeric_limits<uint32_t>::max()) {
@@ -16,10 +13,10 @@ SwapchainBuilder &SwapchainBuilder::chooseSwapExtent(SDL_Window &window) {
 	}
 	int width, height;
 	SDL_GetWindowSizeInPixels(&window, &width, &height);
-	this->_extent = vk::Extent2D{std::clamp<uint32_t>(width, _surfaceCapabilities.minImageExtent.width,
-													  _surfaceCapabilities.maxImageExtent.width),
-								 std::clamp<uint32_t>(height, _surfaceCapabilities.minImageExtent.height,
-													  _surfaceCapabilities.maxImageExtent.height)};
+	this->_extent = vk::Extent2D{
+			std::clamp<uint32_t>(width, _surfaceCapabilities.minImageExtent.width, _surfaceCapabilities.maxImageExtent.width),
+			std::clamp<uint32_t>(height, _surfaceCapabilities.minImageExtent.height,
+													 _surfaceCapabilities.maxImageExtent.height)};
 	return *this;
 };
 SwapchainBuilder &SwapchainBuilder::chooseSwapMinImageCount() {
@@ -40,32 +37,32 @@ SwapchainBuilder &SwapchainBuilder::chooseSwapSurfaceFormat(const std::vector<vk
 
 SwapchainBuilder &SwapchainBuilder::choosePresentMode(const std::vector<vk::PresentModeKHR> &availablePresentModes) {
 	assert(std::ranges::any_of(availablePresentModes,
-							   [](auto presentMode) { return presentMode == vk::PresentModeKHR::eFifo; }));
+														 [](auto presentMode) { return presentMode == vk::PresentModeKHR::eFifo; }));
 	this->_presentMode =
-		std::ranges::any_of(availablePresentModes,
-							[](const vk::PresentModeKHR value) { return vk::PresentModeKHR::eMailbox == value; })
-			? vk::PresentModeKHR::eMailbox
-			: vk::PresentModeKHR::eFifo;
+			std::ranges::any_of(availablePresentModes,
+													[](const vk::PresentModeKHR value) { return vk::PresentModeKHR::eMailbox == value; })
+					? vk::PresentModeKHR::eMailbox
+					: vk::PresentModeKHR::eFifo;
 	return *this;
 }
 
 SwapchainData SwapchainBuilder::buildSwapchain(vk::SurfaceKHR &surface, const vk::Device &device) {
 	vk::SwapchainCreateInfoKHR swapChainCreateInfo{.surface = surface,
-												   .minImageCount = this->_minImageCount,
-												   .imageFormat = this->_format.format,
-												   .imageColorSpace = this->_format.colorSpace,
-												   .imageExtent = this->_extent,
-												   .imageArrayLayers = 1,
-												   .imageUsage = vk::ImageUsageFlagBits::eColorAttachment,
-												   .imageSharingMode = vk::SharingMode::eExclusive,
-												   .preTransform = _surfaceCapabilities.currentTransform,
-												   .compositeAlpha = vk::CompositeAlphaFlagBitsKHR::eOpaque,
-												   .presentMode = this->_presentMode,
-												   .clipped = true};
+																								 .minImageCount = this->_minImageCount,
+																								 .imageFormat = this->_format.format,
+																								 .imageColorSpace = this->_format.colorSpace,
+																								 .imageExtent = this->_extent,
+																								 .imageArrayLayers = 1,
+																								 .imageUsage = vk::ImageUsageFlagBits::eColorAttachment,
+																								 .imageSharingMode = vk::SharingMode::eExclusive,
+																								 .preTransform = _surfaceCapabilities.currentTransform,
+																								 .compositeAlpha = vk::CompositeAlphaFlagBitsKHR::eOpaque,
+																								 .presentMode = this->_presentMode,
+																								 .clipped = true};
 
 	SwapchainData swapchain{.swapchain = device.createSwapchainKHR(swapChainCreateInfo),
-							.surfaceFormat = this->_format,
-							.extent = this->_extent};
+													.surfaceFormat = this->_format,
+													.extent = this->_extent};
 	return swapchain;
 }
 } // namespace vkEngine
