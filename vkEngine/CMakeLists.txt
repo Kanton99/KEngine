@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 4.3)
 set(CMAKE_CXX_STANDARD 23)
+add_definitions(-DVULKAN_NO_CONSTRUTORS)
 project("vkEngine")
 
 find_package(Vulkan REQUIRED)
@@ -35,10 +36,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
 	VulkanMemoryAllocator-Hpp::VulkanMemoryAllocator-Hpp
 )
 
-add_compile_definitions(
-    VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1
+target_compile_options (
+	Vulkan-Headers
+	INTERFACE VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1
 )
-add_compile_definitions(
-    VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
-)
-
