@@ -15,11 +15,21 @@ FetchContent_Declare(
 		GIT_TAG release-3.4.2
 )
 FetchContent_MakeAvailable(SDL3)
-FetchContent_Declare(vmahpp URL
-																					https://github.com/YaaZ/VulkanMemoryAllocator-Hpp/releases/download/v3.3.0%2B3/VulkanMemoryAllocator-Hpp-3.3.0.tar.gz
-																					URL_HASH
-																					SHA256=8c2a0573babe1f86f3241d12b4c9df40bb944649b7f4239c1c611797f8af6cd5
-																				)
+
+if (${CMAKE_HOST_SYSTEM_NAME} MATCHES "Windows")
+FetchContent_Declare(
+		vmahpp
+		GIT_REPOSITORY https://github.com/YaaZ/VulkanMemoryAllocator-Hpp.git
+		GIT_TAG v3.3.0+3
+)
+else()
+FetchContent_Declare(
+		vmahpp 
+		URL https://github.com/YaaZ/VulkanMemoryAllocator-Hpp/releases/download/v3.3.0%2B3/VulkanMemoryAllocator-Hpp-3.3.0.tar.gz
+		URL_HASH SHA256=8c2a0573babe1f86f3241d12b4c9df40bb944649b7f4239c1c611797f8af6cd5
+)
+
+endif()
 # Copy from the asset list on the release page)
 FetchContent_MakeAvailable(vmahpp)
 
