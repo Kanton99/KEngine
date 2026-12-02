@@ -363,7 +363,7 @@ void vkEngine::_recordCommandBuffer(uint32_t imageIndex) {
 			.commandBuffer.setViewport(0, vk::Viewport{.x = 0.f,
 																								 .y = static_cast<float>(this->_swapchain.extent.height),
 																								 .width = static_cast<float>(this->_swapchain.extent.width),
-																								 .height = static_cast<float>(this->_swapchain.extent.height),
+																								 .height = -static_cast<float>(this->_swapchain.extent.height),
 																								 .minDepth = 0.f,
 																								 .maxDepth = 1.f});
 	this->framesInFlight.at(frameIndex)
