@@ -1,10 +1,10 @@
-install: 
-	conan install . --build=missing -pr:h ./conan-profiles -pr:b ./conan-profiles
-
+PRESET=linux-debug
+generate:
+	cmake --preset $(PRESET)
 build:
-	conan build . -pr ./conan-profiles --profile:build=conan-profiles
+	cmake --build build/$(PRESET) --parallel
 
 run: 
-	./build/Debug/main/main
+	./build/$(PRESET)/main/main
 
 .PHONY: install run build

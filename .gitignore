@@ -29,3 +29,5 @@ resources/shaders/compiled/*
 
 overlays/
 /resources/shaders/slang.spv
+
+CMakeUserPresets.json

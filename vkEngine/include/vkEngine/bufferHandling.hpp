@@ -1,6 +1,5 @@
 #ifndef VKENGINE_BUFFER_HANDLING
 #define VKENGINE_BUFFER_HANDLING
-#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include <vulkan/vulkan.hpp>
 #define VMA_STATIC_VULKAN_FUNCTIONS 0	 // NOLINT(cppcoreguidelines-macro-usage)
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 1 // NOLINT(cppcoreguidelines-macro-usage)

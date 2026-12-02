@@ -10,8 +10,8 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
-#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
-#define VULKAN_HPP_DISPATCH_LOADER_DYNAMIC 1
+//#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
+//#define VULKAN_HPP_DISPATCH_LOADER_DYNAMIC 1
 #include <vulkan/vulkan.hpp>
 VULKAN_HPP_DEFAULT_DISPATCH_LOADER_DYNAMIC_STORAGE
 #include "vkEngine/bufferHandling.hpp"

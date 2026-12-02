@@ -2,7 +2,6 @@
 #define DESCRIPTORS_HANDLER_HPP
 
 #include "vkEngine/bufferHandling.hpp"
-#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
 #include "vkEngine/pipelineBuilder.hpp"
 #include <vulkan/vulkan.hpp>
 namespace vkEngine {

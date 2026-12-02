@@ -10,37 +10,61 @@ set(SDL_VIDEO_VULKAN ON CACHE BOOL "" FORCE)
 set(SDL_VIDEO_WAYLAND ON CACHE BOOL "" FORCE)
 
 FetchContent_Declare(
-		SDL3
-		GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-		GIT_TAG release-3.4.2
+	SDL3
+	GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+	GIT_TAG release-3.4.2
 )
-FetchContent_MakeAvailable(SDL3)
+#FetchContent_Declare(
+#	fastgltf
+#	GIT_REPOSITORY https://github.com/spnda/fastgltf.git
+#	GIT_TAG v1.0.2
+#)
+FetchContent_Declare(
+	glm
+	GIT_REPOSITORY	https://github.com/g-truc/glm.git
+	GIT_TAG 	0af55ccecd98d4e5a8d1fad7de25ba429d60e863 #refs/tags/1.0.1
+)
+FetchContent_Declare(
+	volk
+	GIT_REPOSITORY https://github.com/zeux/volk.git
+	GIT_TAG 1.4.350
+)
+FetchContent_Declare(
+	VulkanMemoryAllocator
+	GIT_REPOSITORY https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator.git
+	GIT_TAG v3.3.0
+)
 
 if (${CMAKE_HOST_SYSTEM_NAME} MATCHES "Windows")
-FetchContent_Declare(
+	FetchContent_Declare(
 		vmahpp
 		GIT_REPOSITORY https://github.com/YaaZ/VulkanMemoryAllocator-Hpp.git
 		GIT_TAG v3.3.0+3
-)
+	)
 else()
-FetchContent_Declare(
-		vmahpp 
+	FetchContent_Declare(
+		vmahpp
 		URL https://github.com/YaaZ/VulkanMemoryAllocator-Hpp/releases/download/v3.3.0%2B3/VulkanMemoryAllocator-Hpp-3.3.0.tar.gz
 		URL_HASH SHA256=8c2a0573babe1f86f3241d12b4c9df40bb944649b7f4239c1c611797f8af6cd5
-)
-
+	)
 endif()
+
 # Copy from the asset list on the release page)
+FetchContent_MakeAvailable(SDL3)
 FetchContent_MakeAvailable(vmahpp)
+FetchContent_MakeAvailable(glm)
+#FetchContent_MakeAvailable(fastgltf)
+FetchContent_MakeAvailable(volk)
+FetchContent_MakeAvailable(VulkanMemoryAllocator)
 
 project("KEngine")
 # add_executable(${PROJECT_NAME} "main.cpp")
 
 add_custom_target(
-				copy_assets
-				COMMAND
-								${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_LIST_DIR}/resources
-								${CMAKE_CURRENT_BINARY_DIR}/resources
+	copy_assets
+	COMMAND
+		${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_LIST_DIR}/resources
+		${CMAKE_CURRENT_BINARY_DIR}/resources
 )
 
 # Compile shaders during project compilation
@@ -49,29 +73,29 @@ function(add_slang_shader_target target)
 	set(shaders_dir ${CMAKE_CURRENT_LIST_DIR}/resources/shaders)
 	set(entry_points -entry vertMain -entry fragMain)
 	add_custom_command(
-				OUTPUT ${shaders_dir}
-				COMMAND ${CMAKE_COMMAND} -E make_directory ${shaders_dir}
-		)
+		OUTPUT ${shaders_dir}
+		COMMAND ${CMAKE_COMMAND} -E make_directory ${shaders_dir}
+	)
 	add_custom_command(
-				OUTPUT ${shaders_dir}/slang.spv
-				COMMAND slangc ${SHADER_SOURCES}
-						-target spirv
-						-profile spirv_1_4
-						-emit-spirv-directly
-						-fvk-use-entrypoint-name
-						${entry_points}
-						-o slang.spv
-				WORKING_DIRECTORY ${shaders_dir}
-				DEPENDS ${shaders_dir} ${SHADER_SOURCES}
-				COMMENT "Compiling Slang Shaders"
-				VERBATIM
-		)
+		OUTPUT ${shaders_dir}/slang.spv
+		COMMAND slangc ${SHADER_SOURCES}
+			-target spirv
+			-profile spirv_1_4
+			-emit-spirv-directly
+			-fvk-use-entrypoint-name
+			${entry_points}
+			-o slang.spv
+		WORKING_DIRECTORY ${shaders_dir}
+		DEPENDS ${shaders_dir} ${SHADER_SOURCES}
+		COMMENT "Compiling Slang Shaders"
+		VERBATIM
+	)
 	add_custom_target(${target} DEPENDS ${shaders_dir}/slang.spv)
 endfunction()
 
 add_slang_shader_target(
-		shaders
-		SOURCES ${PROJECT_SOURCE_DIR}/resources/shaders/base.slang
+	shaders
+	SOURCES ${PROJECT_SOURCE_DIR}/resources/shaders/base.slang
 )
 
 # Include sub-projects.
