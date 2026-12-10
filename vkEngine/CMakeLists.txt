@@ -1,12 +1,9 @@
 cmake_minimum_required(VERSION 4.3)
 set(CMAKE_CXX_STANDARD 23)
 project("vkEngine")
+set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=1)
 
 find_package(Vulkan REQUIRED)
-#find_package(VulkanMemoryAllocator CONFIG REQUIRED)
-#find_package(VulkanHeaders CONFIG)
-#find_package(fastgltf CONFIG REQUIRED)
-#find_package(glm CONFIG REQUIRED)
 
 add_library(
 	${PROJECT_NAME}
@@ -34,6 +31,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
 
 target_compile_definitions (
 	${PROJECT_NAME}
-	PUBLIC VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1
+	PRIVATE VULKAN_HPP_DISPATCH_LOADER_DYNAMIC=1
 	PRIVATE VULKAN_HPP_NO_CONSTRUCTORS
+	#PRIVATE CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS=1
 )

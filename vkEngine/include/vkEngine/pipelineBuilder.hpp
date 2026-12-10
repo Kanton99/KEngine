@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include <vulkan/vulkan.hpp>
+#include <unordered_map>
 
 namespace vkEngine {
 struct UniformBufferObject {
@@ -22,7 +23,7 @@ public:
 	[[nodiscard]] std::pair<vk::Pipeline, vk::PipelineLayout> build(vk::SurfaceFormatKHR &format);
 	PipelineBuilder &loadShaderCode(const std::string &fileName);
 	PipelineBuilder &createShaderModule();
-	PipelineBuilder &createPipelineStage(vk::ShaderStageFlagBits stage, std::string entryPoint);
+	PipelineBuilder &createPipelineStage(vk::ShaderStageFlagBits stage, const std::string entryPoint);
 	PipelineBuilder &setViewPortState(vk::Rect2D viewportSize, vk::Rect2D scissorSize);
 	vk::DescriptorSetLayout createDescriptorSetLayout();
 
@@ -31,6 +32,7 @@ private:
 	std::vector<char> _shaderBinary;
 	vk::ShaderModule _shaderModule;
 	std::vector<vk::PipelineShaderStageCreateInfo> _shaderStagesInfos;
+	std::unordered_map<vk::ShaderStageFlagBits, std::string> stageName;
 	vk::PipelineDynamicStateCreateInfo _dynamicStateInfo;
 	vk::PipelineViewportStateCreateInfo _viewportState;
 	vk::DescriptorSetLayout _descriptorSetLayout;

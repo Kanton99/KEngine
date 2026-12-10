@@ -88,11 +88,11 @@ PipelineBuilder &PipelineBuilder::createShaderModule() {
 	return *this;
 }
 
-PipelineBuilder &PipelineBuilder::createPipelineStage(vk::ShaderStageFlagBits stage, std::string entryPoint) {
+PipelineBuilder &PipelineBuilder::createPipelineStage(vk::ShaderStageFlagBits stage, const std::string entryPoint) {
 	std::println("Creating pipeline {} stage", entryPoint);
+	stageName[stage] = entryPoint;
 	vk::PipelineShaderStageCreateInfo stageInfo{.stage = stage,
-																							.module = this->_shaderModule,
-																							.pName = entryPoint.data()};
+																							.module = this->_shaderModule, .pName = stageName[stage].data()};
 
 	this->_shaderStagesInfos.push_back(stageInfo);
 

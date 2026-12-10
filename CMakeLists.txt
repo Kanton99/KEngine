@@ -14,11 +14,6 @@ FetchContent_Declare(
 	GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
 	GIT_TAG release-3.4.2
 )
-#FetchContent_Declare(
-#	fastgltf
-#	GIT_REPOSITORY https://github.com/spnda/fastgltf.git
-#	GIT_TAG v1.0.2
-#)
 FetchContent_Declare(
 	glm
 	GIT_REPOSITORY	https://github.com/g-truc/glm.git
@@ -53,12 +48,10 @@ endif()
 FetchContent_MakeAvailable(SDL3)
 FetchContent_MakeAvailable(vmahpp)
 FetchContent_MakeAvailable(glm)
-#FetchContent_MakeAvailable(fastgltf)
 FetchContent_MakeAvailable(volk)
-FetchContent_MakeAvailable(VulkanMemoryAllocator)
+#FetchContent_MakeAvailable(VulkanMemoryAllocator)
 
 project("KEngine")
-# add_executable(${PROJECT_NAME} "main.cpp")
 
 add_custom_target(
 	copy_assets
@@ -100,10 +93,14 @@ add_slang_shader_target(
 
 # Include sub-projects.
 add_subdirectory("vkEngine")
-add_subdirectory("main")
-# add_subdirectory("myECS")
-# add_dependencies(vkEngine copy_assets)
-add_dependencies(vkEngine shaders)
 
-# target_link_libraries(KEngine PRIVATE KEngine::vkEngine)
-# target_include_directories(KEngine PRIVATE vkEngine/include)
+add_executable(${PROJECT_NAME} "main/main.cpp")
+#add_dependencies(KEngine::vkEngine shaders)
+target_link_libraries(${PROJECT_NAME} PRIVATE KEngine::vkEngine SDL3::SDL3)
+target_compile_definitions(${PROJECT_NAME} PRIVATE VULKAN_HPP_NO_CONSTRUCTORS)
+
+
+add_custom_command(TARGET KEngine POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_RUNTIME_DLLS:KEngine> $<TARGET_FILE_DIR:KEngine>
+  COMMAND_EXPAND_LISTS
+  )
