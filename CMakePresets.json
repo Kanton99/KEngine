@@ -9,17 +9,17 @@
     {
       "name": "base",
       "hidden": true,
-      "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "installDir": "${sourceDir}/install/${presetName}",
       "cacheVariables": {
         "CMAKE_EXPORT_COMPILE_COMMANDS": "1",
-        "VULKAN_HPP_NO_STRUCT_CONSTRUCTORS":  ""
+        "VULKAN_HPP_NO_STRUCT_CONSTRUCTORS": ""
       }
     },
     {
       "name": "linux-debug",
       "inherits": "base",
+      "generator": "Ninja",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "clang",
         "CMAKE_CXX_COMPILER": "clang++",
@@ -32,7 +32,7 @@
       "generator": "Visual Studio 18 2026",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-				"CMAKE_EXPORT_COMPILE_COMMANDS": "1"
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "1"
       }
     }
   ]

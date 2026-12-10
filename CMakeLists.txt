@@ -49,7 +49,7 @@ FetchContent_MakeAvailable(SDL3)
 FetchContent_MakeAvailable(vmahpp)
 FetchContent_MakeAvailable(glm)
 FetchContent_MakeAvailable(volk)
-#FetchContent_MakeAvailable(VulkanMemoryAllocator)
+FetchContent_MakeAvailable(VulkanMemoryAllocator)
 
 project("KEngine")
 
@@ -99,8 +99,9 @@ add_executable(${PROJECT_NAME} "main/main.cpp")
 target_link_libraries(${PROJECT_NAME} PRIVATE KEngine::vkEngine SDL3::SDL3)
 target_compile_definitions(${PROJECT_NAME} PRIVATE VULKAN_HPP_NO_CONSTRUCTORS)
 
-
-add_custom_command(TARGET KEngine POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_RUNTIME_DLLS:KEngine> $<TARGET_FILE_DIR:KEngine>
-  COMMAND_EXPAND_LISTS
-  )
+if (${CMAKE_HOST_SYSTEM_NAME} MATCHES "Windows")
+	add_custom_command(TARGET KEngine POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_RUNTIME_DLLS:KEngine> $<TARGET_FILE_DIR:KEngine>
+		COMMAND_EXPAND_LISTS
+		)
+endif()
