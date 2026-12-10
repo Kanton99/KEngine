@@ -5,6 +5,6 @@ build:
 	cmake --build build/$(PRESET) --parallel
 
 run: 
-	./build/$(PRESET)/main/main
+	./build/$(PRESET)/KEngine
 
 .PHONY: install run build
