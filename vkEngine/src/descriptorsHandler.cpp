@@ -30,7 +30,7 @@ std::vector<vk::DescriptorSet> DescritorsHandler::createDescriptorSets(vk::Devic
 }
 
 void DescritorsHandler::writeDescriptorSet(vk::Device device, vk::DescriptorSet &descriptorSet, vk::Buffer &buffer,
-																					 vk::DeviceSize size, vk::DescriptorType type) {
+																					 vk::DeviceSize size, vk::DescriptorType /*type*/) {
 
 	vk::DescriptorBufferInfo bufferInfo{.buffer = buffer, .offset = 0, .range = size};
 	vk::WriteDescriptorSet descriptorWrite{.dstSet = descriptorSet,

@@ -12,7 +12,7 @@ BufferHandler::BufferHandler(vk::Instance instance, vk::Device device, vk::Physi
 	this->allocator = vma::createAllocator(allocatorInfo);
 };
 Buffer BufferHandler::createBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFlags,
-																	 vk::MemoryPropertyFlags properties,
+																	 vk::MemoryPropertyFlags /*properties*/,
 																	 vma::AllocationCreateFlags allocatorFlags = vma::AllocationCreateFlags{},
 																	 vma::MemoryUsage allocatorUsage = vma::MemoryUsage::eAuto) {
 
@@ -20,7 +20,7 @@ Buffer BufferHandler::createBuffer(vk::DeviceSize size, vk::BufferUsageFlags usa
 	vma::AllocationCreateInfo allocInfo{.flags = allocatorFlags, .usage = allocatorUsage};
 
 	auto [allocation, buffer] = this->allocator.createBuffer(bufferInfo, allocInfo);
-	return {buffer, allocation};
+	return {.buffer = buffer, .allocation = allocation};
 }
 void BufferHandler::copyBuffer(vk::CommandBuffer commandBuffer, vk::Queue transferQueue, vk::Buffer &srcBuffer,
 															 vk::Buffer &dstBuffer, vk::DeviceSize size) {

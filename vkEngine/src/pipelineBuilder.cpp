@@ -1,4 +1,3 @@
-#include <cstddef>
 #include <cstdint>
 #include <print>
 #include <stdexcept>
@@ -92,7 +91,8 @@ PipelineBuilder &PipelineBuilder::createPipelineStage(vk::ShaderStageFlagBits st
 	std::println("Creating pipeline {} stage", entryPoint);
 	stageName[stage] = entryPoint;
 	vk::PipelineShaderStageCreateInfo stageInfo{.stage = stage,
-																							.module = this->_shaderModule, .pName = stageName[stage].data()};
+																							.module = this->_shaderModule,
+																							.pName = stageName[stage].data()};
 
 	this->_shaderStagesInfos.push_back(stageInfo);
 
@@ -102,8 +102,12 @@ PipelineBuilder &PipelineBuilder::createPipelineStage(vk::ShaderStageFlagBits st
 
 PipelineBuilder &PipelineBuilder::setViewPortState(vk::Rect2D viewportSize, vk::Rect2D scissorSize) {
 	std::println("Setting the viewports state");
-	vk::Viewport viewport{
-			0.f, 0.f, static_cast<float>(viewportSize.extent.width), static_cast<float>(viewportSize.extent.width), 0.f, 1.f};
+	vk::Viewport viewport{.x = 0.f,
+												.y = 0.f,
+												.width = static_cast<float>(viewportSize.extent.width),
+												.height = static_cast<float>(viewportSize.extent.width),
+												.minDepth = 0.f,
+												.maxDepth = 1.f};
 	this->_viewportState.setViewports(viewport);
 	this->_viewportState.setScissors(scissorSize);
 	std::println("Set the viewports state");

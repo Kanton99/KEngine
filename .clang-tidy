@@ -1,5 +1,5 @@
 ---
-Checks: "-*, clang-diagnostic-*, clang-analyzer-*, modernize-*, misc-*,bugprone-*, concurrency-*, cppcoreguidelines-*,-misc-include-cleaner, -modernize-use-trailing-return-type"
+Checks: "-*, clang-diagnostic-*, clang-analyzer-*, modernize-*, misc-*,bugprone-*, concurrency-*, cppcoreguidelines-*, -modernize-use-trailing-return-type"
 WarningsAsErrors: "true"
 HeaderFileExtensions:
   - ""

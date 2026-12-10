@@ -13,10 +13,10 @@ SwapchainBuilder &SwapchainBuilder::chooseSwapExtent(SDL_Window &window) {
 	}
 	int width, height;
 	SDL_GetWindowSizeInPixels(&window, &width, &height);
-	this->_extent = vk::Extent2D{
-			std::clamp<uint32_t>(width, _surfaceCapabilities.minImageExtent.width, _surfaceCapabilities.maxImageExtent.width),
-			std::clamp<uint32_t>(height, _surfaceCapabilities.minImageExtent.height,
-													 _surfaceCapabilities.maxImageExtent.height)};
+	this->_extent = vk::Extent2D{.width = std::clamp<uint32_t>(width, _surfaceCapabilities.minImageExtent.width,
+																														 _surfaceCapabilities.maxImageExtent.width),
+															 .height = std::clamp<uint32_t>(height, _surfaceCapabilities.minImageExtent.height,
+																															_surfaceCapabilities.maxImageExtent.height)};
 	return *this;
 };
 SwapchainBuilder &SwapchainBuilder::chooseSwapMinImageCount() {
@@ -31,7 +31,7 @@ SwapchainBuilder &SwapchainBuilder::chooseSwapSurfaceFormat(const std::vector<vk
 	const auto formatIt = std::ranges::find_if(availableFormats, [](const auto &format) {
 		return format.format == vk::Format::eB8G8R8A8Srgb && format.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear;
 	});
-	this->_format = formatIt != availableFormats.end() ? *formatIt : availableFormats[0];
+	this->_format = formatIt != availableFormats.end() ? *formatIt : *availableFormats.begin();
 	return *this;
 };
 
