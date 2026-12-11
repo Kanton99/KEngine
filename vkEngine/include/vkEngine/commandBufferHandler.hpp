@@ -17,6 +17,9 @@ public:
 	void createCommandPool(vk::Device &device, uint32_t queueIndex);
 	vk::CommandBuffer allocateCommandBuffer(vk::Device &device, vk::CommandBufferLevel level);
 
+	vk::CommandBuffer beginSingleTimeCommands(vk::Device &device);
+	void endSingleTimeCommans(vk::Queue &queue, vk::CommandBuffer &commandBuffer);
+
 private:
 	vk::CommandPool _commandPool;
 	vk::CommandPool _oneTimeCommitPool;

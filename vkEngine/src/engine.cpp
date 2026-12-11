@@ -9,7 +9,10 @@
 #include "vulkan/vulkan.hpp"
 #include <SDL3_image/SDL_image.h>
 #include <chrono>
+#include <cstdint>
+#include <cstring>
 #include <filesystem>
+#include <format>
 #include <glm/ext.hpp>
 #include <iostream>
 #include <map>
@@ -511,10 +514,19 @@ void vkEngine::_createTextureImage() {
 	std::println("Creating texture image");
 	auto absolutePath = std::filesystem::canonical(std::filesystem::path("./resources/textures/exampleTexture.jpg"));
 	auto surface = IMG_Load(absolutePath.c_str());
-	if (!surface->pixels) {
+	if (!surface) {
 		throw std::runtime_error("Failed to load texture file");
 	}
-	vk::DeviceSize imageSize = static_cast<long>(surface->h * surface->w) * 4;
+	surface = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32);
+	if (!surface) {
+		throw std::runtime_error("Failed to convert texture surface");
+	}
+	if (!SDL_LockSurface(surface)) {
+		throw std::runtime_error(std::format("Failed to lock loaded image: {}", SDL_GetError()));
+	}
+
+	uint32_t width{static_cast<uint32_t>(surface->w)}, height{static_cast<uint32_t>(surface->h)};
+	vk::DeviceSize imageSize = static_cast<long>(width * height) * 4;
 
 	Buffer stagingBuffer = this->_bufferHandler.createBuffer(imageSize, vk::BufferUsageFlagBits::eTransferSrc,
 																													 vk::MemoryPropertyFlagBits::eHostVisible |
@@ -523,9 +535,58 @@ void vkEngine::_createTextureImage() {
 
 	this->_bufferHandler.allocator.copyMemoryToAllocation(surface->pixels, stagingBuffer.allocation, 0, imageSize);
 
-	// SDL_DestroySurface(surface); // TODO: Capire perché viene rilasciata l'oggetto prima della copia
+	SDL_UnlockSurface(surface);
+	SDL_DestroySurface(surface);
 	std::tie(this->_textureImage, this->_textureImageAllocation) =
-			this->_createImage(surface->w, surface->h, vk::Format::eR8G8B8A8Srgb, vk::ImageTiling::eOptimal,
+			this->_createImage(width, height, vk::Format::eR8G8B8A8Srgb, vk::ImageTiling::eOptimal,
 												 vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled);
+
+	auto commandBuffer = this->_commandBufferHandler.beginSingleTimeCommands(this->_device);
+	this->_transitionImageLayout(commandBuffer, this->_textureImage, vk::ImageLayout::eUndefined,
+															 vk::ImageLayout::eTransferDstOptimal);
+	vk::BufferImageCopy region{
+			.bufferOffset = 0,
+			.bufferRowLength = 0,
+			.bufferImageHeight = 0,
+			.imageSubresource = {.aspectMask = vk::ImageAspectFlagBits::eColor,
+													 .mipLevel = 0,
+													 .baseArrayLayer = 0,
+													 .layerCount = 1},
+			.imageOffset = {.x = 0, .y = 0, .z = 0},
+			.imageExtent = {.width = static_cast<uint32_t>(width), .height = static_cast<uint32_t>(height), .depth = 1}};
+	commandBuffer.copyBufferToImage(stagingBuffer.buffer, this->_textureImage, vk::ImageLayout::eTransferDstOptimal,
+																	region);
+	this->_transitionImageLayout(commandBuffer, this->_textureImage, vk::ImageLayout::eTransferDstOptimal,
+															 vk::ImageLayout::eShaderReadOnlyOptimal);
+	this->_commandBufferHandler.endSingleTimeCommans(this->_graphicsQueue, commandBuffer);
+}
+
+void vkEngine::_transitionImageLayout(vk::CommandBuffer &commandBuffer, const vk::Image image,
+																			vk::ImageLayout oldLayout, vk::ImageLayout newLayout) {
+	vk::ImageMemoryBarrier barrier{
+			.oldLayout = oldLayout,
+			.newLayout = newLayout,
+			.srcQueueFamilyIndex = vk::QueueFamilyIgnored,
+			.dstQueueFamilyIndex = vk::QueueFamilyIgnored,
+			.image = image,
+			.subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1}};
+
+	vk::PipelineStageFlags sourceStage, destinationStage;
+
+	if (oldLayout == vk::ImageLayout::eUndefined && newLayout == vk::ImageLayout::eTransferDstOptimal) {
+		barrier.srcAccessMask = {};
+		barrier.dstAccessMask = vk::AccessFlagBits::eTransferWrite;
+		sourceStage = vk::PipelineStageFlagBits::eTopOfPipe;
+		destinationStage = vk::PipelineStageFlagBits::eTransfer;
+	} else if (oldLayout == vk::ImageLayout::eTransferDstOptimal &&
+						 newLayout == vk::ImageLayout::eShaderReadOnlyOptimal) {
+		barrier.srcAccessMask = vk::AccessFlagBits::eTransferWrite;
+		barrier.dstAccessMask = vk::AccessFlagBits::eShaderRead;
+		sourceStage = vk::PipelineStageFlagBits::eTransfer;
+		destinationStage = vk::PipelineStageFlagBits::eFragmentShader;
+	} else {
+		throw std::invalid_argument("Unsupported layout transition");
+	}
+	commandBuffer.pipelineBarrier(sourceStage, destinationStage, {}, {}, nullptr, barrier);
 }
 } // namespace vkEngine

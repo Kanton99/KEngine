@@ -1,3 +1,5 @@
+#include "vkEngine/commandBufferHandler.hpp"
+#include "vulkan/vulkan.hpp"
 #define VMA_IMPLEMENTATION
 #include <vkEngine/bufferHandling.hpp>
 
@@ -37,10 +39,12 @@ void BufferHandler::uploadBufferDataStaged(vk::CommandBuffer commandBuffer, vk::
 			bufferSize, vk::BufferUsageFlagBits::eTransferSrc,
 			vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent,
 			vma::AllocationCreateFlagBits::eHostAccessSequentialWrite | vma::AllocationCreateFlagBits::eMapped);
-	auto mappedStagedMemory = this->allocator.mapMemory(stagingAllocation);
-	// TODO try this->allocator.copyMemoryToAllocation(data, stagingAllocation, 0, bufferSize);
-	memcpy(mappedStagedMemory, data, bufferSize);
-	this->allocator.unmapMemory(stagingAllocation);
+	// auto mappedStagedMemory = this->allocator.mapMemory(stagingAllocation);
+	// // TODO try this->allocator.copyMemoryToAllocation(data, stagingAllocation, 0, bufferSize);
+	// memcpy(mappedStagedMemory, data, bufferSize);
+	// this->allocator.unmapMemory(stagingAllocation);
+	this->allocator.copyMemoryToAllocation(data, stagingAllocation, 0, bufferSize);
+
 	this->copyBuffer(commandBuffer, transferQueue, stagingBuffer, buffer.buffer, bufferSize);
 	this->allocator.destroyBuffer(stagingBuffer, stagingAllocation);
 }

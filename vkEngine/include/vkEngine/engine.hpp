@@ -66,10 +66,6 @@ private:
 	void _createSyncObjects();
 	void _recreateSwapchain();
 	void _cleanupSwapchain();
-	// std::pair<vk::Buffer, vma::Allocation> _createBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFlags,
-	// 																										 vk::MemoryPropertyFlags properties,
-	// 																										 vma::AllocationCreateFlags allocatorFlags,
-	// 																										 vma::MemoryUsage allocatorUsage);
 	void _createVertexBuffer();
 	void _createIndexBuffer();
 	void _createUniformBuffers();
@@ -79,6 +75,8 @@ private:
 	std::pair<vk::Image, vma::Allocation> _createImage(uint32_t width, uint32_t height, vk::Format format,
 																										 vk::ImageTiling tiling, vk::ImageUsageFlags usage);
 	void _createTextureImage();
+	void _transitionImageLayout(vk::CommandBuffer &commandBuffer, const vk::Image image, vk::ImageLayout oldLayout,
+															vk::ImageLayout newLayout);
 
 private:
 	vk::Instance _instance = nullptr;
