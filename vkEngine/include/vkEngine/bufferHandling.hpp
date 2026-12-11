@@ -10,27 +10,32 @@ struct Buffer {
 	vk::Buffer buffer;
 	vma::Allocation allocation;
 };
-struct BARBuffer : Buffer {
+struct MappedBuffer : Buffer {
 	void *mappedMemory{};
 };
 
 class BufferHandler {
-private:
+public: // MEMBERS
 	vma::Allocator allocator;
+
+private: // METHODS
 	void copyBuffer(vk::CommandBuffer commandBuffe, vk::Queue transferQueue, vk::Buffer &srcBuffer, vk::Buffer &dstBuffer,
 									vk::DeviceSize size);
 
-public:
+public: // METHODS
 	BufferHandler() :
 			allocator{} {}
 	BufferHandler(vk::Instance instance, vk::Device device, vk::PhysicalDevice physicalDevice);
 	Buffer createBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFlags, vk::MemoryPropertyFlags properties,
-											vma::AllocationCreateFlags allocatorFlags, vma::MemoryUsage allocatorUsage);
+											vma::AllocationCreateFlags allocatorFlags = vma::AllocationCreateFlags{},
+											vma::MemoryUsage allocatorUsage = vma::MemoryUsage::eAuto);
 	void uploadBufferDataStaged(vk::CommandBuffer commandBuffer, vk::Queue transferQueue, Buffer buffer,
 															vk::DeviceSize bufferSize, void *data);
-	BARBuffer createBARBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFlags, vk::MemoryPropertyFlags properties,
-														vma::AllocationCreateFlags allocatorFlags, vma::MemoryUsage allocatorUsage);
-	void uploadBARBufferData(vk::CommandBuffer commandBuffer, vk::Queue transferQueue, BARBuffer buffer,
+	MappedBuffer createMappedBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFlags,
+																	vk::MemoryPropertyFlags properties,
+																	vma::AllocationCreateFlags allocatorFlags = vma::AllocationCreateFlags{},
+																	vma::MemoryUsage allocatorUsage = vma::MemoryUsage::eAuto);
+	void uploadBARBufferData(vk::CommandBuffer commandBuffer, vk::Queue transferQueue, MappedBuffer buffer,
 													 vk::DeviceSize bufferSize, void *data);
 
 	void deleteBuffer(Buffer buffer);

@@ -11,7 +11,7 @@ class DescritorsHandler {
 public:
 	std::vector<vk::DescriptorSet> createDescriptorSets(vk::Device &device, const int setsNumber,
 																											const vk::DescriptorSetLayout layout);
-	BARBuffer createUniformBuffers(const UniformBufferObject &ubo, BufferHandler &bufferHandler);
+	MappedBuffer createUniformBuffers(const UniformBufferObject &ubo, BufferHandler &bufferHandler);
 	void createDescriptorPool(vk::Device &device, const uint32_t descriptorCount);
 	void writeDescriptorSet(vk::Device device, vk::DescriptorSet &descriptorSet, vk::Buffer &buffer, vk::DeviceSize size,
 													vk::DescriptorType type);

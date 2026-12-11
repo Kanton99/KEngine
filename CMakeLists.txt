@@ -15,6 +15,11 @@ FetchContent_Declare(
 	GIT_TAG release-3.4.2
 )
 FetchContent_Declare(
+	SDL3_image
+	GIT_REPOSITORY https://github.com/libsdl-org/SDL_image.git
+	GIT_TAG release-3.4.2
+)
+FetchContent_Declare(
 	glm
 	GIT_REPOSITORY	https://github.com/g-truc/glm.git
 	GIT_TAG 	0af55ccecd98d4e5a8d1fad7de25ba429d60e863 #refs/tags/1.0.1
@@ -46,6 +51,7 @@ endif()
 
 # Copy from the asset list on the release page)
 FetchContent_MakeAvailable(SDL3)
+FetchContent_MakeAvailable(SDL3_image)
 FetchContent_MakeAvailable(vmahpp)
 FetchContent_MakeAvailable(glm)
 FetchContent_MakeAvailable(volk)

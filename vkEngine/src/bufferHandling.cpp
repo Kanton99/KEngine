@@ -12,12 +12,11 @@ BufferHandler::BufferHandler(vk::Instance instance, vk::Device device, vk::Physi
 	this->allocator = vma::createAllocator(allocatorInfo);
 };
 Buffer BufferHandler::createBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFlags,
-																	 vk::MemoryPropertyFlags /*properties*/,
-																	 vma::AllocationCreateFlags allocatorFlags = vma::AllocationCreateFlags{},
-																	 vma::MemoryUsage allocatorUsage = vma::MemoryUsage::eAuto) {
+																	 vk::MemoryPropertyFlags properties, vma::AllocationCreateFlags allocatorFlags,
+																	 vma::MemoryUsage allocatorUsage) {
 
 	vk::BufferCreateInfo bufferInfo{.size = size, .usage = usageFlags, .sharingMode = vk::SharingMode::eExclusive};
-	vma::AllocationCreateInfo allocInfo{.flags = allocatorFlags, .usage = allocatorUsage};
+	vma::AllocationCreateInfo allocInfo{.flags = allocatorFlags, .usage = allocatorUsage, .requiredFlags = properties};
 
 	auto [allocation, buffer] = this->allocator.createBuffer(bufferInfo, allocInfo);
 	return {.buffer = buffer, .allocation = allocation};
@@ -48,9 +47,10 @@ void BufferHandler::uploadBufferDataStaged(vk::CommandBuffer commandBuffer, vk::
 
 void BufferHandler::deleteBuffer(Buffer buffer) { this->allocator.destroyBuffer(buffer.buffer, buffer.allocation); }
 
-BARBuffer BufferHandler::createBARBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFlags,
-																				 vk::MemoryPropertyFlags properties, vma::AllocationCreateFlags allocatorFlags,
-																				 vma::MemoryUsage allocatorUsage) {
+MappedBuffer BufferHandler::createMappedBuffer(vk::DeviceSize size, vk::BufferUsageFlags usageFlags,
+																							 vk::MemoryPropertyFlags properties,
+																							 vma::AllocationCreateFlags allocatorFlags,
+																							 vma::MemoryUsage allocatorUsage) {
 	auto buffer = this->createBuffer(size, usageFlags, properties, allocatorFlags, allocatorUsage);
 	return {buffer.buffer, buffer.allocation, this->allocator.mapMemory(buffer.allocation)};
 }

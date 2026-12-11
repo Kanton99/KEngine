@@ -1,17 +1,22 @@
 #include "SDL3/SDL_error.h"
+#include "SDL3/SDL_surface.h"
 #include "SDL3/SDL_vulkan.h"
 #include "vkEngine/bufferHandling.hpp"
 #include "vkEngine/pipelineBuilder.hpp"
 #include "vkEngine/swapchainBuilder.hpp"
 #include "vkEngine/utils.hpp"
 #include "vk_mem_alloc_enums.hpp"
+#include "vulkan/vulkan.hpp"
+#include <SDL3_image/SDL_image.h>
 #include <chrono>
 #include <filesystem>
 #include <glm/ext.hpp>
 #include <iostream>
 #include <map>
 #include <print>
+#include <stdexcept>
 #include <vkEngine/engine.hpp>
+#include <vulkan/vulkan.hpp>
 
 namespace vkEngine {
 vkEngine::vkEngine(std::shared_ptr<SDL_Window> window) :
@@ -22,7 +27,7 @@ vkEngine::vkEngine(std::shared_ptr<SDL_Window> window) :
 		ubo{},
 		_graphicsQueueIndex{0},
 		_transferQueueIndex{0} {
-	this->framesInFlight.resize(2);
+	this->_framesInFlight.resize(2);
 }
 
 void vkEngine::init() {
@@ -41,16 +46,18 @@ void vkEngine::init() {
 	this->_createUniformBuffers();
 	this->_createDescriptorPool();
 	this->_createDescriptorSets();
+
+	this->_createTextureImage();
 	std::cout << "Rendering engine initialization complete\n";
 }
 void vkEngine::draw() {
 	this->_device.waitIdle();
-	auto fenceResult = this->_device.waitForFences(this->framesInFlight.at(frameIndex).drawFence, vk::True, UINT32_MAX);
+	auto fenceResult = this->_device.waitForFences(this->_framesInFlight.at(_frameIndex).drawFence, vk::True, UINT32_MAX);
 	if (fenceResult != vk::Result::eSuccess) {
 		throw std::runtime_error("Failed to wait for fence");
 	}
 	auto [result, imageIndex] = this->_device.acquireNextImageKHR(this->_swapchain.swapchain, UINT32_MAX,
-																																this->framesInFlight.at(frameIndex).presentComplete);
+																																this->_framesInFlight.at(_frameIndex).presentComplete);
 	if (result == vk::Result::eErrorOutOfDateKHR) {
 		this->_recreateSwapchain();
 		return;
@@ -60,22 +67,23 @@ void vkEngine::draw() {
 		throw std::runtime_error("Failed to acquire next swapcain image");
 	}
 
-	this->_device.resetFences(this->framesInFlight.at(frameIndex).drawFence);
+	this->_device.resetFences(this->_framesInFlight.at(_frameIndex).drawFence);
 	this->_recordCommandBuffer(imageIndex);
 
 	const vk::PipelineStageFlags waitDestinationStageMask{vk::PipelineStageFlagBits::eColorAttachmentOutput};
 	const vk::SubmitInfo submitInfo{.waitSemaphoreCount = 1,
-																	.pWaitSemaphores = &this->framesInFlight.at(frameIndex).presentComplete,
+																	.pWaitSemaphores = &this->_framesInFlight.at(_frameIndex).presentComplete,
 																	.pWaitDstStageMask = &waitDestinationStageMask,
 																	.commandBufferCount = 1,
-																	.pCommandBuffers = &this->framesInFlight.at(frameIndex).commandBuffer,
+																	.pCommandBuffers = &this->_framesInFlight.at(_frameIndex).commandBuffer,
 																	.signalSemaphoreCount = 1,
-																	.pSignalSemaphores = &this->framesInFlight.at(frameIndex).renderFinishedSemaphore};
+																	.pSignalSemaphores = &this->_framesInFlight.at(_frameIndex).renderFinishedSemaphore};
 
-	this->_graphicsQueue.submit(submitInfo, this->framesInFlight.at(frameIndex).drawFence);
+	this->_graphicsQueue.submit(submitInfo, this->_framesInFlight.at(_frameIndex).drawFence);
 
 	const vk::PresentInfoKHR presentInfo{.waitSemaphoreCount = 1,
-																			 .pWaitSemaphores = &this->framesInFlight.at(frameIndex).renderFinishedSemaphore,
+																			 .pWaitSemaphores =
+																					 &this->_framesInFlight.at(_frameIndex).renderFinishedSemaphore,
 																			 .swapchainCount = 1,
 																			 .pSwapchains = &this->_swapchain.swapchain,
 																			 .pImageIndices = &imageIndex};
@@ -85,7 +93,7 @@ void vkEngine::draw() {
 		this->_recreateSwapchain();
 	else if (result != vk::Result::eSuccess)
 		throw std::runtime_error("Failed to present image");
-	frameIndex = (frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
+	_frameIndex = (_frameIndex + 1) % MAX_FRAMES_IN_FLIGHT;
 }
 void vkEngine::cleanup() {
 	this->_device.waitIdle();
@@ -318,7 +326,7 @@ void vkEngine::_createGraphicsPipeline() {
 			.createPipelineStage(vk::ShaderStageFlagBits::eVertex, "vertMain")
 			.createPipelineStage(vk::ShaderStageFlagBits::eFragment, "fragMain")
 			.setViewPortState({.extent = this->_swapchain.extent}, {.extent = this->_swapchain.extent});
-	this->descriptorSetLayout = builder.createDescriptorSetLayout();
+	this->_descriptorSetLayout = builder.createDescriptorSetLayout();
 	std::tie(this->_graphicsPipeline, this->_graphicsPipelineLayout) = builder.build(this->_swapchain.surfaceFormat);
 	std::println("Created Graphics pipeline");
 }
@@ -328,7 +336,7 @@ void vkEngine::_creteCommandBuffer() {
 	this->_commandBufferHandler.createCommandPool(this->_device, this->_graphicsQueueIndex);
 
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight.at(i).commandBuffer =
+		this->_framesInFlight.at(i).commandBuffer =
 				_commandBufferHandler.allocateCommandBuffer(this->_device, vk::CommandBufferLevel::ePrimary);
 	}
 
@@ -336,10 +344,10 @@ void vkEngine::_creteCommandBuffer() {
 }
 void vkEngine::_recordCommandBuffer(uint32_t imageIndex) {
 	const vk::CommandBufferBeginInfo beginInfo{};
-	const auto beginResult = this->framesInFlight.at(frameIndex).commandBuffer.begin(&beginInfo);
+	const auto beginResult = this->_framesInFlight.at(_frameIndex).commandBuffer.begin(&beginInfo);
 	if (beginResult != vk::Result::eSuccess)
 		throw std::runtime_error("Failed to begin recording command buffer");
-	transitionImageLayout(this->_swapchain.images.at(imageIndex), this->framesInFlight.at(frameIndex).commandBuffer,
+	transitionImageLayout(this->_swapchain.images.at(imageIndex), this->_framesInFlight.at(_frameIndex).commandBuffer,
 												vk::ImageLayout::eUndefined, vk::ImageLayout::eColorAttachmentOptimal, {},
 												vk::AccessFlagBits2::eColorAttachmentWrite, vk::PipelineStageFlagBits2::eColorAttachmentOutput,
 												vk::PipelineStageFlagBits2::eColorAttachmentOutput);
@@ -354,49 +362,49 @@ void vkEngine::_recordCommandBuffer(uint32_t imageIndex) {
 																				.layerCount = 1,
 																				.colorAttachmentCount = 1,
 																				.pColorAttachments = &attachmentInfo};
-	this->framesInFlight.at(frameIndex).commandBuffer.beginRendering(renderingIndo);
+	this->_framesInFlight.at(_frameIndex).commandBuffer.beginRendering(renderingIndo);
 
-	this->framesInFlight.at(frameIndex)
+	this->_framesInFlight.at(_frameIndex)
 			.commandBuffer.bindPipeline(vk::PipelineBindPoint::eGraphics, this->_graphicsPipeline);
 
-	this->framesInFlight.at(frameIndex)
+	this->_framesInFlight.at(_frameIndex)
 			.commandBuffer.setViewport(0, vk::Viewport{.x = 0.f,
 																								 .y = static_cast<float>(this->_swapchain.extent.height),
 																								 .width = static_cast<float>(this->_swapchain.extent.width),
 																								 .height = -static_cast<float>(this->_swapchain.extent.height),
 																								 .minDepth = 0.f,
 																								 .maxDepth = 1.f});
-	this->framesInFlight.at(frameIndex)
+	this->_framesInFlight.at(_frameIndex)
 			.commandBuffer.setScissor(0,
 																vk::Rect2D{.offset = vk::Offset2D{.x = 0, .y = 0}, .extent = this->_swapchain.extent});
-	this->framesInFlight.at(frameIndex).commandBuffer.bindVertexBuffers(0, {this->_vertexBuffer.buffer}, {0});
-	this->framesInFlight.at(frameIndex)
+	this->_framesInFlight.at(_frameIndex).commandBuffer.bindVertexBuffers(0, {this->_vertexBuffer.buffer}, {0});
+	this->_framesInFlight.at(_frameIndex)
 			.commandBuffer.bindIndexBuffer(this->_indexBuffer.buffer, 0, vk::IndexType::eUint16);
 
-	this->framesInFlight.at(frameIndex)
+	this->_framesInFlight.at(_frameIndex)
 			.commandBuffer.bindDescriptorSets(vk::PipelineBindPoint::eGraphics, this->_graphicsPipelineLayout, 0,
-																				this->framesInFlight.at(frameIndex).descriptorSet, nullptr);
+																				this->_framesInFlight.at(_frameIndex).descriptorSet, nullptr);
 
-	this->framesInFlight.at(frameIndex).commandBuffer.drawIndexed(this->indeces.size(), 1, 0, 0, 0);
-	this->framesInFlight.at(frameIndex).commandBuffer.endRendering();
+	this->_framesInFlight.at(_frameIndex).commandBuffer.drawIndexed(this->indeces.size(), 1, 0, 0, 0);
+	this->_framesInFlight.at(_frameIndex).commandBuffer.endRendering();
 
-	transitionImageLayout(this->_swapchain.images.at(imageIndex), this->framesInFlight.at(frameIndex).commandBuffer,
+	transitionImageLayout(this->_swapchain.images.at(imageIndex), this->_framesInFlight.at(_frameIndex).commandBuffer,
 												vk::ImageLayout::eColorAttachmentOptimal, vk::ImageLayout::ePresentSrcKHR,
 												vk::AccessFlagBits2::eColorAttachmentWrite, {},
 												vk::PipelineStageFlagBits2::eColorAttachmentOutput, vk::PipelineStageFlagBits2::eBottomOfPipe);
 
-	this->framesInFlight.at(frameIndex).commandBuffer.end();
+	this->_framesInFlight.at(_frameIndex).commandBuffer.end();
 }
 
 void vkEngine::_createSyncObjects() {
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight.at(i).presentComplete = this->_device.createSemaphore({});
-		this->framesInFlight.at(i).renderFinishedSemaphore = this->_device.createSemaphore({});
-		this->framesInFlight.at(i).drawFence = this->_device.createFence({.flags = vk::FenceCreateFlagBits::eSignaled});
+		this->_framesInFlight.at(i).presentComplete = this->_device.createSemaphore({});
+		this->_framesInFlight.at(i).renderFinishedSemaphore = this->_device.createSemaphore({});
+		this->_framesInFlight.at(i).drawFence = this->_device.createFence({.flags = vk::FenceCreateFlagBits::eSignaled});
 	}
 	this->_cleanupQueue->pushFunction([&]() -> void {
 		for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-			this->framesInFlight.at(i).cleanup(this->_device);
+			this->_framesInFlight.at(i).cleanup(this->_device);
 		}
 	});
 }
@@ -444,7 +452,7 @@ void vkEngine::_createIndexBuffer() {
 void vkEngine::_createUniformBuffers() {
 	const vk::DeviceSize size = sizeof(this->ubo);
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight.at(i).uniformBuffer =
+		this->_framesInFlight.at(i).uniformBuffer =
 				this->_descriptorHandler.createUniformBuffers(this->ubo, this->_bufferHandler);
 	}
 }
@@ -465,7 +473,7 @@ void vkEngine::updateUniformBuffer() {
 																		0.1f, 10.f);
 	// NOLINTEND
 
-	memcpy(this->framesInFlight.at(frameIndex).uniformBuffer.mappedMemory, &ubo, sizeof(ubo));
+	memcpy(this->_framesInFlight.at(_frameIndex).uniformBuffer.mappedMemory, &ubo, sizeof(ubo));
 }
 
 void vkEngine::_createDescriptorPool() {
@@ -473,12 +481,51 @@ void vkEngine::_createDescriptorPool() {
 }
 void vkEngine::_createDescriptorSets() {
 	auto sets =
-			this->_descriptorHandler.createDescriptorSets(this->_device, MAX_FRAMES_IN_FLIGHT, this->descriptorSetLayout);
+			this->_descriptorHandler.createDescriptorSets(this->_device, MAX_FRAMES_IN_FLIGHT, this->_descriptorSetLayout);
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
-		this->framesInFlight.at(i).descriptorSet = sets.at(i);
-		this->_descriptorHandler.writeDescriptorSet(this->_device, this->framesInFlight.at(i).descriptorSet,
-																								this->framesInFlight.at(i).uniformBuffer.buffer,
+		this->_framesInFlight.at(i).descriptorSet = sets.at(i);
+		this->_descriptorHandler.writeDescriptorSet(this->_device, this->_framesInFlight.at(i).descriptorSet,
+																								this->_framesInFlight.at(i).uniformBuffer.buffer,
 																								sizeof(UniformBufferObject), vk::DescriptorType::eUniformBuffer);
 	}
+}
+
+std::pair<vk::Image, vma::Allocation> vkEngine::_createImage(uint32_t width, uint32_t height, vk::Format format,
+																														 vk::ImageTiling tiling, vk::ImageUsageFlags usage) {
+	vk::ImageCreateInfo imageInfo{.imageType = vk::ImageType::e2D,
+																.format = format,
+																.extent = {.width = width, .height = height, .depth = 1},
+																.mipLevels = 1,
+																.arrayLayers = 1,
+																.samples = vk::SampleCountFlagBits::e1,
+																.tiling = tiling,
+																.usage = usage,
+																.sharingMode = vk::SharingMode::eExclusive};
+
+	auto [allocation, image] = this->_bufferHandler.allocator.createImage(imageInfo, {.usage = vma::MemoryUsage::eAuto});
+
+	return {image, allocation};
+}
+
+void vkEngine::_createTextureImage() {
+	std::println("Creating texture image");
+	auto absolutePath = std::filesystem::canonical(std::filesystem::path("./resources/textures/exampleTexture.jpg"));
+	auto surface = IMG_Load(absolutePath.c_str());
+	if (!surface->pixels) {
+		throw std::runtime_error("Failed to load texture file");
+	}
+	vk::DeviceSize imageSize = static_cast<long>(surface->h * surface->w) * 4;
+
+	Buffer stagingBuffer = this->_bufferHandler.createBuffer(imageSize, vk::BufferUsageFlagBits::eTransferSrc,
+																													 vk::MemoryPropertyFlagBits::eHostVisible |
+																															 vk::MemoryPropertyFlagBits::eHostCoherent,
+																													 vma::AllocationCreateFlagBits::eHostAccessSequentialWrite);
+
+	this->_bufferHandler.allocator.copyMemoryToAllocation(surface->pixels, stagingBuffer.allocation, 0, imageSize);
+
+	// SDL_DestroySurface(surface); // TODO: Capire perché viene rilasciata l'oggetto prima della copia
+	std::tie(this->_textureImage, this->_textureImageAllocation) =
+			this->_createImage(surface->w, surface->h, vk::Format::eR8G8B8A8Srgb, vk::ImageTiling::eOptimal,
+												 vk::ImageUsageFlagBits::eTransferDst | vk::ImageUsageFlagBits::eSampled);
 }
 } // namespace vkEngine

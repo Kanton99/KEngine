@@ -6,7 +6,7 @@ struct FrameInFlight {
 	vk::Semaphore renderFinishedSemaphore;
 	vk::Fence drawFence;
 	vk::CommandBuffer commandBuffer;
-	BARBuffer uniformBuffer;
+	MappedBuffer uniformBuffer;
 	vk::DescriptorSet descriptorSet;
 
 	void cleanup(vk::Device &device) {

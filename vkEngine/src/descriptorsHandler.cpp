@@ -50,9 +50,9 @@ void DescritorsHandler::createDescriptorPool(vk::Device &device, const uint32_t 
 																				.pPoolSizes = &poolSize};
 	this->_descriptorPool = device.createDescriptorPool(poolInfo);
 }
-BARBuffer DescritorsHandler::createUniformBuffers(const UniformBufferObject &ubo, BufferHandler &bufferHandler) {
+MappedBuffer DescritorsHandler::createUniformBuffers(const UniformBufferObject &ubo, BufferHandler &bufferHandler) {
 	vk::DeviceSize size = sizeof(ubo);
-	auto buffer = bufferHandler.createBARBuffer(
+	auto buffer = bufferHandler.createMappedBuffer(
 			size, vk::BufferUsageFlagBits::eUniformBuffer,
 			vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent,
 			vma::AllocationCreateFlagBits::eHostAccessSequentialWrite |

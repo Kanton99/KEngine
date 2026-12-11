@@ -26,6 +26,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
 	GPUOpen::VulkanMemoryAllocator
 	#fastgltf::fastgltf
 	SDL3::SDL3
+	SDL3_image::SDL3_image
 	VulkanMemoryAllocator-Hpp::VulkanMemoryAllocator-Hpp
 )
 

@@ -6,12 +6,13 @@
 #include "vkEngine/descriptorsHandler.hpp"
 #include "vkEngine/pipelineBuilder.hpp"
 #include "vkEngine/swapchainBuilder.hpp"
+#include "vulkan/vulkan.hpp"
 #include <SDL3/SDL_video.h>
 #include <cstdint>
 #include <memory>
 #include <vector>
-//#define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
-//#define VULKAN_HPP_DISPATCH_LOADER_DYNAMIC 1
+// #define VULKAN_HPP_NO_STRUCT_CONSTRUCTORS
+// #define VULKAN_HPP_DISPATCH_LOADER_DYNAMIC 1
 #include <vulkan/vulkan.hpp>
 VULKAN_HPP_DEFAULT_DISPATCH_LOADER_DYNAMIC_STORAGE
 #include "vkEngine/bufferHandling.hpp"
@@ -75,6 +76,10 @@ private:
 	void _createDescriptorPool();
 	void _createDescriptorSets();
 
+	std::pair<vk::Image, vma::Allocation> _createImage(uint32_t width, uint32_t height, vk::Format format,
+																										 vk::ImageTiling tiling, vk::ImageUsageFlags usage);
+	void _createTextureImage();
+
 private:
 	vk::Instance _instance = nullptr;
 	std::shared_ptr<SDL_Window> _window;
@@ -98,12 +103,12 @@ private:
 	vk::CommandBuffer _graphicsCommandBuffer;
 
 	// Synchronization objects
-	vk::Semaphore presentCompleteSemaphore = nullptr;
-	vk::Semaphore renderFinishedSemaphore = nullptr;
-	vk::Fence drawFence = nullptr;
+	vk::Semaphore _presentCompleteSemaphore = nullptr;
+	vk::Semaphore _renderFinishedSemaphore = nullptr;
+	vk::Fence _drawFence = nullptr;
 
-	uint32_t frameIndex{0};
-	std::vector<FrameInFlight> framesInFlight;
+	uint32_t _frameIndex{0};
+	std::vector<FrameInFlight> _framesInFlight;
 
 	std::unique_ptr<CleanupQueue> _cleanupQueue;
 	// vma::Allocator _allocator;
@@ -116,7 +121,11 @@ private:
 
 	DescritorsHandler _descriptorHandler;
 	// vk::DescriptorPool descriptorPool;
-	vk::DescriptorSetLayout descriptorSetLayout;
+	vk::DescriptorSetLayout _descriptorSetLayout;
+
+	// TEXTURES
+	vk::Image _textureImage;
+	vma::Allocation _textureImageAllocation;
 };
 } // namespace vkEngine
 #endif
