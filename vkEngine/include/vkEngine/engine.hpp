@@ -59,7 +59,7 @@ private:
 	void _createLogicalDevice();
 	void _createSurface();
 	void _createSwapchain();
-	void _createImageViews();
+	vk::ImageView _createImageView(vk::Image const &image, vk::Format format);
 	void _createGraphicsPipeline();
 	void _creteCommandBuffer();
 	void _recordCommandBuffer(uint32_t imageIndex);
@@ -77,6 +77,7 @@ private:
 	void _createTextureImage();
 	void _transitionImageLayout(vk::CommandBuffer &commandBuffer, const vk::Image image, vk::ImageLayout oldLayout,
 															vk::ImageLayout newLayout);
+	void _createTextureImageView();
 
 private:
 	vk::Instance _instance = nullptr;
@@ -123,6 +124,7 @@ private:
 
 	// TEXTURES
 	vk::Image _textureImage;
+	vk::ImageView _textureImageView;
 	vma::Allocation _textureImageAllocation;
 };
 } // namespace vkEngine

@@ -40,7 +40,11 @@ void vkEngine::init() {
 	this->_createLogicalDevice();
 	this->_bufferHandler = BufferHandler(this->_instance, this->_device, this->_physicalDevice);
 	this->_createSwapchain();
-	this->_createImageViews();
+	// TODO: da passare alla creazione di swapchain
+	for (auto const &image : this->_swapchain.images) {
+		const auto imageView = this->_createImageView(image, this->_swapchain.surfaceFormat.format);
+		this->_swapchain.imageViews.push_back(imageView);
+	}
 	this->_createGraphicsPipeline();
 	this->_creteCommandBuffer();
 	this->_createSyncObjects();
@@ -301,10 +305,11 @@ void vkEngine::_createSwapchain() {
 	this->_swapchain.images = this->_device.getSwapchainImagesKHR(this->_swapchain.swapchain);
 }
 
-void vkEngine::_createImageViews() {
+vk::ImageView vkEngine::_createImageView(vk::Image const &image, vk::Format format) {
 	vk::ImageViewCreateInfo imageViewInfo{
+			.image = image,
 			.viewType = vk::ImageViewType::e2D,
-			.format = this->_swapchain.surfaceFormat.format,
+			.format = format,
 			.subresourceRange = {.aspectMask = vk::ImageAspectFlagBits::eColor, .levelCount = 1, .layerCount = 1}};
 	imageViewInfo.setComponents({
 			.r = vk::ComponentSwizzle::eIdentity,
@@ -313,11 +318,12 @@ void vkEngine::_createImageViews() {
 			.a = vk::ComponentSwizzle::eIdentity,
 	});
 
-	for (auto const &image : this->_swapchain.images) {
-		imageViewInfo.image = image;
-		const auto imageView = this->_device.createImageView(imageViewInfo);
-		this->_swapchain.imageViews.push_back(imageView);
-	}
+	// for (auto const &image : this->_swapchain.images) {
+	// 	imageViewInfo.image = image;
+	// 	const auto imageView = this->_device.createImageView(imageViewInfo);
+	// 	this->_swapchain.imageViews.push_back(imageView);
+	// }
+	return this->_device.createImageView(imageViewInfo);
 }
 
 void vkEngine::_createGraphicsPipeline() {
@@ -417,7 +423,12 @@ void vkEngine::_recreateSwapchain() {
 	this->_cleanupSwapchain();
 
 	this->_createSwapchain();
-	this->_createImageViews();
+
+	for (auto const &image : this->_swapchain.images) {
+		const auto imageView = this->_createImageView(image, this->_swapchain.surfaceFormat.format);
+		this->_swapchain.imageViews.push_back(imageView);
+	}
+	// this->_createImageViews();
 }
 
 void vkEngine::_cleanupSwapchain() {
@@ -588,5 +599,9 @@ void vkEngine::_transitionImageLayout(vk::CommandBuffer &commandBuffer, const vk
 		throw std::invalid_argument("Unsupported layout transition");
 	}
 	commandBuffer.pipelineBarrier(sourceStage, destinationStage, {}, {}, nullptr, barrier);
+}
+
+void vkEngine::_createTextureImageView() {
+	this->_textureImageView = this->_createImageView(this->_textureImage, vk::Format::eR8G8B8A8Srgb);
 }
 } // namespace vkEngine
