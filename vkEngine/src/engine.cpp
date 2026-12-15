@@ -56,6 +56,7 @@ void vkEngine::init() {
 
 	this->_createTextureImage();
 	this->_createTextureImageView();
+	this->_createTextureSampler();
 	std::cout << "Rendering engine initialization complete\n";
 }
 void vkEngine::draw() {
@@ -224,6 +225,7 @@ void vkEngine::_pickPhysicalDevice() {
 																							vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT,
 																							vk::PhysicalDeviceSynchronization2Features>()};
 		const bool suppotsRequiredFeatures{
+				features.get<vk::PhysicalDeviceFeatures2>().features.samplerAnisotropy &&
 				features.get<vk::PhysicalDeviceVulkan14Features>().dynamicRenderingLocalRead &&
 				features.get<vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>().extendedDynamicState &&
 				features.get<vk::PhysicalDeviceSynchronization2Features>().synchronization2};
@@ -263,7 +265,7 @@ void vkEngine::_createLogicalDevice() {
 	vk::StructureChain<vk::PhysicalDeviceFeatures2, vk::PhysicalDeviceVulkan13Features,
 										 vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT>
 			featureChain = {
-					{},																										// vk::PhysicalDeviceFeatures2 (empty for now)
+					{.features = {.samplerAnisotropy = true}},						// vk::PhysicalDeviceFeatures2
 					{.synchronization2 = true, .dynamicRendering = true}, // Enable dynamic rendering from Vulkan 1.3
 					{.extendedDynamicState = true}												// Enable extended dynamic state from the extension
 	};
@@ -605,5 +607,27 @@ void vkEngine::_transitionImageLayout(vk::CommandBuffer &commandBuffer, const vk
 void vkEngine::_createTextureImageView() {
 	std::println("Creating texture image view");
 	this->_textureImageView = this->_createImageView(this->_textureImage, vk::Format::eR8G8B8A8Srgb);
+}
+
+void vkEngine::_createTextureSampler() {
+	std::println("Creating texture sampler");
+	vk::PhysicalDeviceProperties properties = this->_physicalDevice.getProperties();
+	// TODO: Renderere in futuro personalizzabile
+	vk::SamplerCreateInfo samplerInfo{.magFilter = vk::Filter::eLinear,
+																		.minFilter = vk::Filter::eLinear,
+																		.mipmapMode = vk::SamplerMipmapMode::eLinear,
+																		.addressModeU = vk::SamplerAddressMode::eRepeat,
+																		.addressModeV = vk::SamplerAddressMode::eRepeat,
+																		.addressModeW = vk::SamplerAddressMode::eRepeat,
+																		.mipLodBias = 0.f,
+																		.anisotropyEnable = vk::True,
+																		.maxAnisotropy = properties.limits.maxSamplerAnisotropy,
+																		.compareEnable = vk::False,
+																		.compareOp = vk::CompareOp::eAlways,
+																		.minLod = 0.f,
+																		.maxLod = 0.f,
+																		.borderColor = vk::BorderColor::eIntOpaqueBlack,
+																		.unnormalizedCoordinates = vk::False};
+	this->_textureSampler = this->_device.createSampler(samplerInfo);
 }
 } // namespace vkEngine

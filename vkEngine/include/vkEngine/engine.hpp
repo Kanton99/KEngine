@@ -78,6 +78,7 @@ private:
 	void _transitionImageLayout(vk::CommandBuffer &commandBuffer, const vk::Image image, vk::ImageLayout oldLayout,
 															vk::ImageLayout newLayout);
 	void _createTextureImageView();
+	void _createTextureSampler();
 
 private:
 	vk::Instance _instance = nullptr;
@@ -126,6 +127,7 @@ private:
 	vk::Image _textureImage;
 	vk::ImageView _textureImageView;
 	vma::Allocation _textureImageAllocation;
+	vk::Sampler _textureSampler;
 };
 } // namespace vkEngine
 #endif
