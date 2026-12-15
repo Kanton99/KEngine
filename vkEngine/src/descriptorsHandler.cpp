@@ -1,4 +1,5 @@
 #include "vkEngine/pipelineBuilder.hpp"
+#include "vulkan/vulkan.hpp"
 #include <vector>
 #define VMA_STATIC_VULKAN_FUNCTIONS 0
 #define VMA_DYNAMIC_VULKAN_FUNCTIONS 1
@@ -14,19 +15,6 @@ std::vector<vk::DescriptorSet> DescritorsHandler::createDescriptorSets(vk::Devic
 																					.descriptorSetCount = static_cast<uint32_t>(layouts.size()),
 																					.pSetLayouts = layouts.data()};
 	return device.allocateDescriptorSets(allocInfo);
-	// for (int i = 0; i < setsNumber; i++) {
-	// 	this->framesInFlight[i].descriptorSet = sets[i];
-	// 	vk::DescriptorBufferInfo bufferInfo{.buffer = this->framesInFlight[i].uniformBuffer.buffer,
-	// 																			.offset = 0,
-	// 																			.range = sizeof(UniformBufferObject)};
-	// 	vk::WriteDescriptorSet descriptorWrite{.dstSet = this->framesInFlight[i].descriptorSet,
-	// 																				 .dstBinding = 0,
-	// 																				 .dstArrayElement = 0,
-	// 																				 .descriptorCount = 1,
-	// 																				 .descriptorType = vk::DescriptorType::eUniformBuffer,
-	// 																				 .pBufferInfo = &bufferInfo};
-	// 	device.updateDescriptorSets(descriptorWrite, {});
-	// }
 }
 
 void DescritorsHandler::writeDescriptorSet(vk::Device device, vk::DescriptorSet &descriptorSet, vk::Buffer &buffer,
@@ -43,11 +31,13 @@ void DescritorsHandler::writeDescriptorSet(vk::Device device, vk::DescriptorSet 
 }
 
 void DescritorsHandler::createDescriptorPool(vk::Device &device, const uint32_t descriptorCount) {
-	vk::DescriptorPoolSize poolSize{.type = vk::DescriptorType::eUniformBuffer, .descriptorCount = descriptorCount};
+	std::array<vk::DescriptorPoolSize, 2> poolSize{
+			{{.type = vk::DescriptorType::eUniformBuffer, .descriptorCount = descriptorCount},
+			 {.type = vk::DescriptorType::eCombinedImageSampler, .descriptorCount = descriptorCount}}};
 	vk::DescriptorPoolCreateInfo poolInfo{.flags = vk::DescriptorPoolCreateFlagBits::eFreeDescriptorSet,
 																				.maxSets = descriptorCount,
-																				.poolSizeCount = 1,
-																				.pPoolSizes = &poolSize};
+																				.poolSizeCount = static_cast<uint32_t>(poolSize.size()),
+																				.pPoolSizes = poolSize.data()};
 	this->_descriptorPool = device.createDescriptorPool(poolInfo);
 }
 MappedBuffer DescritorsHandler::createUniformBuffers(const UniformBufferObject &ubo, BufferHandler &bufferHandler) {

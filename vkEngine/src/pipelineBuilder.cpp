@@ -1,3 +1,4 @@
+#include "vulkan/vulkan.hpp"
 #include <cstdint>
 #include <print>
 #include <stdexcept>
@@ -115,13 +116,17 @@ PipelineBuilder &PipelineBuilder::setViewPortState(vk::Rect2D viewportSize, vk::
 }
 
 vk::DescriptorSetLayout PipelineBuilder::createDescriptorSetLayout() {
-	vk::DescriptorSetLayoutBinding uboLayoutBinding{.binding = 0,
-																									.descriptorType = vk::DescriptorType::eUniformBuffer,
-																									.descriptorCount = 1,
-																									.stageFlags = vk::ShaderStageFlagBits::eVertex};
+	std::array<vk::DescriptorSetLayoutBinding, 2> bindings{{{.binding = 0,
+																													 .descriptorType = vk::DescriptorType::eUniformBuffer,
+																													 .descriptorCount = 1,
+																													 .stageFlags = vk::ShaderStageFlagBits::eVertex},
+																													{.binding = 1,
+																													 .descriptorType = vk::DescriptorType::eCombinedImageSampler,
+																													 .descriptorCount = 1,
+																													 .stageFlags = vk::ShaderStageFlagBits::eFragment}}};
 
 	vk::DescriptorSetLayoutCreateInfo layoutInfo{};
-	layoutInfo.setBindings(uboLayoutBinding);
+	layoutInfo.setBindings(bindings);
 	this->_descriptorSetLayout = this->_device.createDescriptorSetLayout(layoutInfo);
 	return this->_descriptorSetLayout;
 }

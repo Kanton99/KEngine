@@ -8,6 +8,7 @@
 #include "vk_mem_alloc_enums.hpp"
 #include "vulkan/vulkan.hpp"
 #include <SDL3_image/SDL_image.h>
+#include <array>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -18,6 +19,7 @@
 #include <map>
 #include <print>
 #include <stdexcept>
+#include <tuple>
 #include <vkEngine/engine.hpp>
 #include <vulkan/vulkan.hpp>
 
@@ -48,15 +50,17 @@ void vkEngine::init() {
 	this->_createGraphicsPipeline();
 	this->_creteCommandBuffer();
 	this->_createSyncObjects();
+
+	this->_createTextureImage();
+	this->_createTextureImageView();
+	this->_createTextureSampler();
+
 	this->_createVertexBuffer();
 	this->_createIndexBuffer();
 	this->_createUniformBuffers();
 	this->_createDescriptorPool();
 	this->_createDescriptorSets();
 
-	this->_createTextureImage();
-	this->_createTextureImageView();
-	this->_createTextureSampler();
 	std::cout << "Rendering engine initialization complete\n";
 }
 void vkEngine::draw() {
@@ -501,9 +505,29 @@ void vkEngine::_createDescriptorSets() {
 			this->_descriptorHandler.createDescriptorSets(this->_device, MAX_FRAMES_IN_FLIGHT, this->_descriptorSetLayout);
 	for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; i++) {
 		this->_framesInFlight.at(i).descriptorSet = sets.at(i);
-		this->_descriptorHandler.writeDescriptorSet(this->_device, this->_framesInFlight.at(i).descriptorSet,
-																								this->_framesInFlight.at(i).uniformBuffer.buffer,
-																								sizeof(UniformBufferObject), vk::DescriptorType::eUniformBuffer);
+		// this->_descriptorHandler.writeDescriptorSet(this->_device, this->_framesInFlight.at(i).descriptorSet,
+		// 																						this->_framesInFlight.at(i).uniformBuffer.buffer,
+		// 																						sizeof(UniformBufferObject), vk::DescriptorType::eUniformBuffer);
+		vk::DescriptorBufferInfo bufferInfo{.buffer = this->_framesInFlight.at(i).uniformBuffer.buffer,
+																				.offset = 0,
+																				.range = sizeof(UniformBufferObject)};
+		vk::DescriptorImageInfo imageInfo{.sampler = this->_textureSampler,
+																			.imageView = this->_textureImageView,
+																			.imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal};
+		std::array<vk::WriteDescriptorSet, 2> descriptorWrites{
+				{{.dstSet = this->_framesInFlight.at(i).descriptorSet,
+					.dstBinding = 0,
+					.dstArrayElement = 0,
+					.descriptorCount = 1,
+					.descriptorType = vk::DescriptorType::eUniformBuffer,
+					.pBufferInfo = &bufferInfo},
+				 {.dstSet = this->_framesInFlight.at(i).descriptorSet,
+					.dstBinding = 1,
+					.dstArrayElement = 0,
+					.descriptorCount = 1,
+					.descriptorType = vk::DescriptorType::eCombinedImageSampler,
+					.pImageInfo = &imageInfo}}};
+		this->_device.updateDescriptorSets(descriptorWrites, {});
 	}
 }
 
