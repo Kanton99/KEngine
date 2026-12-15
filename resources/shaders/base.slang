@@ -23,8 +23,8 @@ VertextOutput vertMain(VSInput input){
 	output.fragTexCoord = input.inTexCoord;
 	return output;
 }
-
+Sampler2D texture;
 [shader("fragment")]
 float4 fragMain(VertextOutput inVert) : SV_Target{
-	return float4(inVert.fragTexCoord, 0., 1.);
+	return texture.Sample(inVert.fragTexCoord);
 }
