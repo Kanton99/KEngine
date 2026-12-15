@@ -55,6 +55,7 @@ void vkEngine::init() {
 	this->_createDescriptorSets();
 
 	this->_createTextureImage();
+	this->_createTextureImageView();
 	std::cout << "Rendering engine initialization complete\n";
 }
 void vkEngine::draw() {
@@ -602,6 +603,7 @@ void vkEngine::_transitionImageLayout(vk::CommandBuffer &commandBuffer, const vk
 }
 
 void vkEngine::_createTextureImageView() {
+	std::println("Creating texture image view");
 	this->_textureImageView = this->_createImageView(this->_textureImage, vk::Format::eR8G8B8A8Srgb);
 }
 } // namespace vkEngine
